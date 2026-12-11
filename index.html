@@ -1,0 +1,1104 @@
+<!-- ... existing code ... -->
+      <!-- Header Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- Zero-Click Auto-Send Status Pill -->
+        <button
+          type="button"
+          id="header-autosend-btn"
+          title="Configure Zero-Click Background Automation"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-extrabold transition-all shadow-xs bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:brightness-95"
+        >
+          <span id="header-autosend-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="header-autosend-label">⚡ Auto-Send: OFF</span>
+        </button>
+
+        <!-- AI Brain Dump Modal Trigger -->
+        <button
+          type="button"
+          id="open-dump-modal-btn"
+<!-- ... existing code ... -->
+            // Whole-task delegation strip
+            let wholeDelegationStrip = '';
+            if (task.assignee) {
+              const chIcon = task.channel === 'sms' ? '📱 SMS' : task.channel === 'email' ? '📧 Email' : '💬 WhatsApp';
+              const sentAtStr = task.delegatedAt ? ` (${task.delegatedAt})` : '';
+              let statusTxt = `<span class="text-amber-600 dark:text-amber-400 font-bold">Ready to Send</span>`;
+              if (task.delegationStatus === 'auto_sent') {
+                statusTxt = `<span class="text-emerald-600 dark:text-emerald-400 font-extrabold">⚡ Auto-Sent ✓${escapeHtml(sentAtStr)}</span>`;
+              } else if (task.delegationStatus === 'failed') {
+                statusTxt = `<span class="text-rose-600 dark:text-rose-400 font-extrabold">⚠️ Webhook Failed</span>`;
+              } else if (task.delegationStatus === 'sent') {
+                statusTxt = `<span class="text-indigo-600 dark:text-indigo-400 font-bold">Sent • Waiting</span>`;
+              }
+              const isSentOrAuto = task.delegationStatus === 'sent' || task.delegationStatus === 'auto_sent';
+              wholeDelegationStrip = `
+                <div class="mt-2.5 px-3 py-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-slate-800 dark:text-slate-200">🤝 Delegated to ${escapeHtml(task.assignee)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 text-[10px] font-bold border border-amber-200 dark:border-amber-800">${chIcon}</span>
+                    ${statusTxt}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${
+                      task.delegationStatus === 'failed'
+                        ? `<button type="button" class="whole-retry-btn px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shadow-xs">🔄 Retry Webhook</button>`
+                        : ''
+                    }
+                    <button type="button" class="whole-send-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-bold shadow-xs">
+                      ${isSentOrAuto ? '🔔 Nudge' : '📤 Send Now'}
+                    </button>
+                    <button type="button" class="whole-copy-btn px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
+                      📋 Copy
+                    </button>
+                  </div>
+                </div>
+              `;
+            }
+
+            // Subtasks Summary & Expandable Section
+            const doneSubs = subtasks.filter((s) => s.completed).length;
+            const delSubs = subtasks.filter((s) => s.assignee).length;
+            const subPct = subtasks.length ? Math.round((doneSubs / subtasks.length) * 100) : 0;
+
+            const subtaskRowsHtml = subtasks
+              .map((sub) => {
+                const chLabel = sub.channel === 'sms' ? '📱 SMS' : sub.channel === 'email' ? '📧 Email' : '💬 WhatsApp';
+                let subStatusLabel = 'Ready to Send';
+                let subBadgeColors = 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300';
+                if (sub.delegationStatus === 'auto_sent') {
+                  subStatusLabel = `⚡ Auto-Sent ✓${sub.delegatedAt ? ' ' + sub.delegatedAt : ''}`;
+                  subBadgeColors = 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300';
+                } else if (sub.delegationStatus === 'failed') {
+                  subStatusLabel = '⚠️ Webhook Failed';
+                  subBadgeColors = 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300';
+                } else if (sub.delegationStatus === 'sent') {
+                  subStatusLabel = 'Sent • Waiting';
+                }
+                const subIsSent = sub.delegationStatus === 'sent' || sub.delegationStatus === 'auto_sent';
+                const subDelBadge = sub.assignee
+                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${subBadgeColors}">
+                      🤝 ${escapeHtml(sub.assignee)} · ${chLabel} · ${escapeHtml(subStatusLabel)}
+                    </span>`
+                  : `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500">Myself</span>`;
+
+                return `
+                  <div data-sub-id="${sub.id}" class="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                      <button type="button" class="sub-toggle-btn w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                        sub.completed
+                          ? 'bg-emerald-500 border-emerald-500 text-white'
+                          : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
+                      }">
+                        ${sub.completed ? '<i class="fa-solid fa-check text-[9px]"></i>' : ''}
+                      </button>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 break-words ${sub.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(sub.title)}</p>
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                          ${subDelBadge}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      ${
+                        sub.assignee && !sub.completed
+                          ? `${
+                              sub.delegationStatus === 'failed'
+                                ? `<button type="button" class="sub-retry-btn px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold shadow-xs">🔄 Retry</button>`
+                                : ''
+                            }
+                            <button type="button" class="sub-send-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[10px] font-extrabold shadow-xs">
+                              ${subIsSent ? '🔔 Nudge' : '📤 Send'}
+                            </button>
+                            <button type="button" class="sub-copy-btn px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold" title="Copy message">
+                              📋
+                            </button>`
+                          : ''
+                      }
+                      <button type="button" class="sub-focus-btn p-1.5 rounded-lg text-indigo-500 hover:bg-indigo-50 dark:hover:bg-slate-700 text-[11px]" title="Focus on this subtask">
+                        <i class="fa-solid fa-play"></i>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+<!-- ... existing code ... -->
+  <!-- ========================================== -->
+  <!-- MODAL 5: ZERO-CLICK AUTOMATION & REMINDERS -->
+  <!-- ========================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-auto space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 text-white flex items-center justify-center shadow-xs">
+            <i class="fa-solid fa-bolt"></i>
+          </span>
+          <div>
+            <h2 class="font-sans text-lg font-extrabold text-slate-900 dark:text-white">Zero-Click Automation &amp; Reminders</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Silent background dispatch for WhatsApp, SMS &amp; Email + Smart Alarms</p>
+          </div>
+        </div>
+        <button type="button" id="close-settings-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="max-h-[78vh] overflow-y-auto pr-1 space-y-4">
+        <!-- ZERO-CLICK BACKGROUND WEBHOOK ENGINE -->
+        <div id="zero-click-section" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/70 to-indigo-50/70 dark:from-emerald-950/40 dark:via-slate-900 dark:to-indigo-950/40 border border-emerald-200 dark:border-emerald-800/70 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                ⚡ Zero-Click Background Webhook Engine
+              </h3>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                When active, saving a delegated task/subtask sends an immediate background HTTP POST—no popups or extra clicks needed.
+              </p>
+            </div>
+            <span id="wizard-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">
+              Inactive (Manual Mode)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="sm:col-span-2">
+              <label for="setting-webhook-url" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Webhook URL (Apps Script, Make, Zapier, Power Automate)</label>
+              <input type="url" id="setting-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+            <div>
+              <label for="setting-webhook-secret" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Secret Token (Optional)</label>
+              <input type="text" id="setting-webhook-secret" placeholder="e.g., my_secret_123" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" id="test-webhook-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition-colors">
+              <i class="fa-solid fa-bolt"></i>
+              <span>⚡ Send Test Webhook</span>
+            </button>
+            <span id="test-webhook-status" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></span>
+          </div>
+
+          <!-- 3-TAB ZERO-CLICK SETUP WIZARD -->
+          <div class="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 space-y-2.5">
+            <div class="flex flex-wrap gap-1.5" role="tablist">
+              <button type="button" data-wiz-tab="gas" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 dark:bg-white text-white dark:text-slate-900">
+                1. Free Google Apps Script (2-Min)
+              </button>
+              <button type="button" data-wiz-tab="make" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                2. Make.com / Zapier
+              </button>
+              <button type="button" data-wiz-tab="pa" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                3. Power Automate
+              </button>
+            </div>
+
+            <!-- Tab 1: Google Apps Script -->
+            <div id="wiz-panel-gas" class="wiz-panel p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-bold text-slate-800 dark:text-slate-200">
+                  1) Open <span class="text-indigo-600 dark:text-indigo-400">script.google.com</span> &rarr; New Project &rarr; Paste code &rarr; Deploy &rarr; Web App (Access: <em>Anyone</em>).
+                </p>
+                <button type="button" id="copy-gas-script-btn" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shrink-0">
+                  <i class="fa-solid fa-copy mr-1"></i> Copy Script
+                </button>
+              </div>
+              <pre id="gas-script-code" class="p-2.5 rounded-xl bg-slate-900 text-emerald-300 text-[10px] font-mono overflow-x-auto max-h-40 leading-relaxed select-all">function doPost(e) {
+  var SECRET_TOKEN = ""; // Optional: match Secret Token in FocusFlow AI
+  var TWILIO_SID = "";   // Optional: Twilio Account SID for auto SMS/WhatsApp
+  var TWILIO_TOKEN = ""; // Optional: Twilio Auth Token
+  var TWILIO_FROM = "";  // Optional: e.g. "whatsapp:+14155238886" or "+1234567890"
+
+  var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
+  var data = JSON.parse(raw);
+  if (SECRET_TOKEN && data.secret !== SECRET_TOKEN) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Invalid secret" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 1. Log every delegation to Google Sheet ("Delegations" tab)
+  var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create("FocusFlow AI Delegations");
+  var sheet = ss.getSheetByName("Delegations") || ss.insertSheet("Delegations");
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Timestamp", "Event", "Channel", "Assignee", "Phone", "Email", "Task", "Subtask", "Due Date", "Priority", "Message"]);
+  }
+  sheet.appendRow([new Date(), data.event, data.channel, data.assignee, data.phone, data.email, data.taskTitle, data.subtaskTitle, data.dueDate, data.priority, data.message]);
+
+  // 2. Send Email automatically if channel is 'email' or email is provided
+  if (data.email && (data.channel === "email" || !TWILIO_SID)) {
+    var subject = "Action Item: " + (data.subtaskTitle || data.taskTitle);
+    var htmlBody = "&lt;p&gt;Hi &lt;strong&gt;" + (data.assignee || "Team") + "&lt;/strong&gt;,&lt;/p&gt;" +
+      "&lt;p&gt;" + String(data.message || "").replace(/\n/g, "&lt;br&gt;") + "&lt;/p&gt;" +
+      "&lt;p style='color:#64748b;font-size:12px;'&gt;Priority: " + data.priority + " | Due: " + (data.dueDate || "ASAP") + "&lt;/p&gt;";
+    MailApp.sendEmail({ to: data.email, subject: subject, htmlBody: htmlBody });
+  }
+
+  // 3. Optional Twilio WhatsApp / SMS auto-dispatch
+  if (TWILIO_SID && TWILIO_TOKEN && TWILIO_FROM && data.phone) {
+    var toNum = data.channel === "whatsapp" ? "whatsapp:" + data.phone : data.phone;
+    UrlFetchApp.fetch("https://api.twilio.com/2010-04-01/Accounts/" + TWILIO_SID + "/Messages.json", {
+      method: "post",
+      headers: { Authorization: "Basic " + Utilities.base64Encode(TWILIO_SID + ":" + TWILIO_TOKEN) },
+      payload: { To: toNum, From: TWILIO_FROM, Body: data.message }
+    });
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+            </div>
+
+            <!-- Tab 2: Make.com / Zapier -->
+            <div id="wiz-panel-make" class="wiz-panel hidden p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+              <p class="font-bold text-slate-900 dark:text-white">Route WhatsApp, SMS &amp; Email in Make.com or Zapier:</p>
+              <ol class="list-decimal list-inside space-y-1 text-[11px]">
+                <li>Create a Scenario/Zap with trigger <strong>Webhooks &rarr; Custom Webhook / Catch Hook</strong> and paste the URL above.</li>
+                <li>FocusFlow AI sends JSON keys: <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">event</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">secret</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">channel</code> (<code class="text-[10px]">whatsapp</code> | <code class="text-[10px]">sms</code> | <code class="text-[10px]">email</code>), <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">assignee</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">phone</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">email</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">taskTitle</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">subtaskTitle</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">dueDate</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">priority</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">message</code>.</li>
+                <li>Add a <strong>Router / Paths</strong> based on <code class="text-[10px]">channel</code>: route <strong>whatsapp</strong> to <em>WhatsApp Business Cloud</em>, <strong>sms</strong> to <em>Twilio / MSG91</em>, and <strong>email</strong> to <em>Gmail / Outlook</em>.</li>
+              </ol>
+            </div>
+
+            <!-- Tab 3: Power Automate -->
+            <div id="wiz-panel-pa" class="wiz-panel hidden p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+              <p class="font-bold text-slate-900 dark:text-white">Microsoft Power Automate (Office 365 / Teams):</p>
+              <ol class="list-decimal list-inside space-y-1 text-[11px]">
+                <li>Create an <strong>Automated Cloud Flow</strong> with trigger <strong>When a HTTP request is received</strong> (Method: <code class="text-[10px]">POST</code>).</li>
+                <li>Click <em>Use sample payload to generate schema</em> after clicking <strong>⚡ Send Test Webhook</strong> above.</li>
+                <li>Add a <strong>Switch</strong> action on <code class="text-[10px]">channel</code> to post a Teams message, send an Office 365 Outlook email, or trigger an SMS connector automatically.</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- Persistent Background Delivery Log -->
+          <div class="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                📜 Recent Background Delivery Log
+              </span>
+              <button type="button" id="clear-delivery-log-btn" class="text-[11px] font-bold text-rose-600 hover:underline">
+                Clear Log
+              </button>
+            </div>
+            <div id="delivery-log-list" class="space-y-1.5 max-h-36 overflow-y-auto pr-1 text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- SMART REMINDERS & ALARMS -->
+        <div class="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-slate-900 dark:text-white">Browser Notifications</p>
+            <p id="notif-permission-status" class="text-[11px] text-slate-500">Checking...</p>
+          </div>
+          <button type="button" id="request-notif-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Enable</button>
+        </div>
+
+        <label class="flex items-center justify-between cursor-pointer">
+          <span class="text-xs font-bold">Gentle Chime Sound</span>
+          <input type="checkbox" id="setting-sound" class="w-4 h-4 rounded text-indigo-600" />
+        </label>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold">Daily Brain Dump Reminder</span>
+            <input type="checkbox" id="setting-dump-enabled" class="w-4 h-4 rounded text-indigo-600" />
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="time" id="setting-dump-time" class="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+            <button type="button" id="test-dump-notif-btn" class="px-3 py-1.5 rounded-xl bg-fuchsia-100 dark:bg-fuchsia-900/50 text-fuchsia-700 dark:text-fuchsia-300 text-xs font-bold">Test Dump Alert</button>
+            <button type="button" id="send-priority-digest-btn" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-bold">Priority Digest</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs font-bold">Evening Daily Review Reminder</span>
+            <input type="checkbox" id="setting-review-enabled" class="w-4 h-4 rounded text-indigo-600" />
+          </label>
+          <input type="time" id="setting-review-time" class="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+        <button type="button" id="done-settings-btn" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-extrabold">Save &amp; Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+<!-- ... existing code ... -->
+      // ==========================================
+      // Constants
+      // ==========================================
+      const STORAGE_KEYS = {
+        tasks: 'focusflow_v4_tasks',
+        contacts: 'focusflow_v4_contacts',
+        settings: 'focusflow_v4_settings',
+        theme: 'focusflow_v4_theme',
+        deliveryLog: 'focusflow_v4_delivery_log',
+      };
+
+      const TIERS = {
+// ... existing code ... -->
+      let expandedTaskIds = new Set();
+      let builderSubtasks = [];
+      let pendingAiDrafts = [];
+      let dispatchQueue = [];
+      let deliveryLogs = [];
+
+      let settings = {
+        soundEnabled: true,
+        dumpNotifEnabled: true,
+        dumpNotifTime: '21:00',
+        lastDumpNotifDate: '',
+        reviewNotifEnabled: true,
+        reviewNotifTime: '20:30',
+        lastReviewNotifDate: '',
+        webhookUrl: '',
+        webhookSecret: '',
+      };
+
+      let activeFilter = 'all';
+// ... existing code ... -->
+        copyToClipboard(message);
+        return true;
+      }
+
+      function formatNowTimestamp() {
+        return new Date().toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      }
+
+      function saveDeliveryLogs() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.deliveryLog, JSON.stringify(deliveryLogs.slice(0, 50)));
+        } catch (e) {}
+      }
+
+      function appendDeliveryLog(entry) {
+        deliveryLogs.unshift({
+          id: generateId('log'),
+          timestamp: formatNowTimestamp(),
+          ...entry,
+        });
+        if (deliveryLogs.length > 50) deliveryLogs.length = 50;
+        saveDeliveryLogs();
+        renderDeliveryLog();
+      }
+
+      function renderDeliveryLog() {
+        const listEl = document.getElementById('delivery-log-list');
+        if (!listEl) return;
+        if (deliveryLogs.length === 0) {
+          listEl.innerHTML = `<p class="text-slate-400 italic py-2">No background webhook deliveries recorded yet.</p>`;
+          return;
+        }
+        listEl.innerHTML = deliveryLogs
+          .map(
+            (log) => `
+          <div class="p-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-slate-800 dark:text-slate-200 truncate">
+                ${escapeHtml(log.assignee)} · <span class="font-medium">${escapeHtml(log.subtaskTitle || log.taskTitle)}</span>
+              </p>
+              <p class="text-[10px] text-slate-500 truncate">${escapeHtml(log.timestamp)} · ${escapeHtml((log.channel || 'whatsapp').toUpperCase())} · ${escapeHtml(log.phone || log.email || '—')}</p>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
+              log.ok
+                ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
+                : 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
+            }">
+              ${log.ok ? 'Auto-Sent ✓' : 'Failed ✗'}
+            </span>
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      function updateAutoSendHeaderUI() {
+        const isActive = Boolean((settings.webhookUrl || '').trim());
+        const btn = document.getElementById('header-autosend-btn');
+        const dot = document.getElementById('header-autosend-dot');
+        const label = document.getElementById('header-autosend-label');
+        const wizPill = document.getElementById('wizard-status-pill');
+
+        if (isActive) {
+          if (btn) {
+            btn.className =
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-extrabold transition-all shadow-xs bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 hover:brightness-95';
+          }
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+          if (label) label.textContent = '⚡ Zero-Click: ON';
+          if (wizPill) {
+            wizPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300';
+            wizPill.textContent = '⚡ Zero-Click Active';
+          }
+        } else {
+          if (btn) {
+            btn.className =
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-extrabold transition-all shadow-xs bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:brightness-95';
+          }
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          if (label) label.textContent = '⚡ Auto-Send: OFF';
+          if (wizPill) {
+            wizPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300';
+            wizPill.textContent = 'Inactive (Manual Mode)';
+          }
+        }
+      }
+
+      // Smart CORS-safe silent background dispatcher (Google Apps Script vs standard REST JSON)
+      async function sendZeroClickWebhook(payloadObj, { recordLog = true } = {}) {
+        const rawUrl = (settings.webhookUrl || '').trim();
+        if (!rawUrl) return { ok: false, reason: 'No Webhook URL' };
+
+        const secret = (settings.webhookSecret || '').trim();
+        let targetUrl = rawUrl;
+        if (secret) {
+          const sep = targetUrl.includes('?') ? '&' : '?';
+          targetUrl = `${targetUrl}${sep}key=${encodeURIComponent(secret)}`;
+        }
+
+        const fullPayload = {
+          event: payloadObj.event || 'delegation_dispatched',
+          secret,
+          channel: payloadObj.channel || 'whatsapp',
+          assignee: payloadObj.assignee || '',
+          phone: payloadObj.phone || '',
+          email: payloadObj.email || '',
+          taskTitle: payloadObj.taskTitle || '',
+          subtaskTitle: payloadObj.subtaskTitle || '',
+          dueDate: payloadObj.dueDate || '',
+          priority: payloadObj.priority || 'Delegate',
+          message: payloadObj.message || '',
+          timestamp: new Date().toISOString(),
+        };
+
+        const isAppsScript = /script\.google\.com/i.test(targetUrl);
+
+        try {
+          const res = await fetch(targetUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: {
+              'Content-Type': isAppsScript ? 'text/plain;charset=utf-8' : 'application/json',
+            },
+            body: JSON.stringify(fullPayload),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (recordLog) {
+            appendDeliveryLog({
+              ok: true,
+              assignee: fullPayload.assignee,
+              phone: fullPayload.phone,
+              email: fullPayload.email,
+              channel: fullPayload.channel,
+              taskTitle: fullPayload.taskTitle,
+              subtaskTitle: fullPayload.subtaskTitle,
+            });
+          }
+          return { ok: true };
+        } catch (err) {
+          if (recordLog) {
+            appendDeliveryLog({
+              ok: false,
+              assignee: fullPayload.assignee,
+              phone: fullPayload.phone,
+              email: fullPayload.email,
+              channel: fullPayload.channel,
+              taskTitle: fullPayload.taskTitle,
+              subtaskTitle: fullPayload.subtaskTitle,
+            });
+          }
+          return { ok: false, error: err.message };
+        }
+      }
+
+      // ==========================================
+// ... existing code ...
+          const ss = localStorage.getItem(STORAGE_KEYS.settings);
+          if (ss) settings = { ...settings, ...JSON.parse(ss) };
+
+          const sl = localStorage.getItem(STORAGE_KEYS.deliveryLog);
+          if (sl) deliveryLogs = JSON.parse(sl);
+
+          if (localStorage.getItem(STORAGE_KEYS.theme) === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+// ... existing code ...
+        // Subtask 1-Click Send / Nudge (Zero-Click if configured, otherwise manual deep link)
+        container.querySelectorAll('.sub-send-btn').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            const sub = (task?.subtasks || []).find((s) => s.id === e.target.closest('[data-sub-id]').dataset.subId);
+            if (!task || !sub) return;
+            const isNudge = sub.delegationStatus === 'sent' || sub.delegationStatus === 'auto_sent';
+            const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
+            const msg = buildDelegationMessage({
+              assignee: sub.assignee,
+              taskTitle: task.title,
+              subtaskTitle: sub.title,
+              tierLabel,
+              dueDate: task.dueDate,
+              dueTime: task.dueTime,
+              isNudge,
+            });
+
+            if ((settings.webhookUrl || '').trim()) {
+              const res = await sendZeroClickWebhook({
+                event: isNudge ? 'subtask_nudge' : 'subtask_delegation',
+                channel: sub.channel || 'whatsapp',
+                assignee: sub.assignee,
+                phone: sub.assigneePhone,
+                email: sub.assigneeEmail,
+                taskTitle: task.title,
+                subtaskTitle: sub.title,
+                dueDate: task.dueDate,
+                priority: tierLabel,
+                message: msg,
+              });
+              if (res.ok) {
+                sub.delegationStatus = 'auto_sent';
+                sub.delegatedAt = formatNowTimestamp();
+                showToast(`⚡ Auto-sent in background to ${sub.assignee}!`);
+              } else {
+                sub.delegationStatus = 'failed';
+                showToast(`⚠️ Webhook failed for ${sub.assignee} — click Retry or Copy`);
+              }
+            } else {
+              dispatchMessage(sub.channel || 'whatsapp', {
+                phone: sub.assigneePhone,
+                email: sub.assigneeEmail,
+                subjectTitle: `${task.title}: ${sub.title}`,
+                message: msg,
+              });
+              sub.delegationStatus = 'sent';
+              showToast(isNudge ? `🔔 Follow-up sent to ${sub.assignee}!` : `📤 Delegation message opened for ${sub.assignee}!`);
+            }
+            saveTasks();
+            renderTasks();
+          });
+        });
+
+        // Subtask Retry Webhook Button
+        container.querySelectorAll('.sub-retry-btn').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            const sub = (task?.subtasks || []).find((s) => s.id === e.target.closest('[data-sub-id]').dataset.subId);
+            if (!task || !sub) return;
+            const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
+            const msg = buildDelegationMessage({
+              assignee: sub.assignee,
+              taskTitle: task.title,
+              subtaskTitle: sub.title,
+              tierLabel,
+              dueDate: task.dueDate,
+              dueTime: task.dueTime,
+            });
+            const res = await sendZeroClickWebhook({
+              event: 'subtask_delegation_retry',
+              channel: sub.channel || 'whatsapp',
+              assignee: sub.assignee,
+              phone: sub.assigneePhone,
+              email: sub.assigneeEmail,
+              taskTitle: task.title,
+              subtaskTitle: sub.title,
+              dueDate: task.dueDate,
+              priority: tierLabel,
+              message: msg,
+            });
+            if (res.ok) {
+              sub.delegationStatus = 'auto_sent';
+              sub.delegatedAt = formatNowTimestamp();
+              showToast(`⚡ Retry succeeded for ${sub.assignee}!`);
+            } else {
+              showToast(`⚠️ Webhook still unreachable for ${sub.assignee}`);
+            }
+            saveTasks();
+            renderTasks();
+          });
+        });
+
+        // Subtask Copy Message
+        container.querySelectorAll('.sub-copy-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            const sub = (task?.subtasks || []).find((s) => s.id === e.target.closest('[data-sub-id]').dataset.subId);
+            if (!task || !sub) return;
+            const msg = buildDelegationMessage({
+              assignee: sub.assignee,
+              taskTitle: task.title,
+              subtaskTitle: sub.title,
+              tierLabel: TIERS[getTierKey(task.urgent, task.important)].label,
+              dueDate: task.dueDate,
+              dueTime: task.dueTime,
+            });
+            copyToClipboard(msg);
+          });
+        });
+
+        // Whole-Task Send / Nudge (Zero-Click if configured, otherwise manual deep link)
+        container.querySelectorAll('.whole-send-btn').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            if (!task) return;
+            const isNudge = task.delegationStatus === 'sent' || task.delegationStatus === 'auto_sent';
+            const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
+            const msg = isNudge
+              ? buildDelegationMessage({ assignee: task.assignee, taskTitle: task.title, dueDate: task.dueDate, isNudge: true })
+              : task.delegateMsg ||
+                buildDelegationMessage({
+                  assignee: task.assignee,
+                  taskTitle: task.title,
+                  notes: task.notes,
+                  tierLabel,
+                  dueDate: task.dueDate,
+                  dueTime: task.dueTime,
+                });
+
+            if ((settings.webhookUrl || '').trim()) {
+              const res = await sendZeroClickWebhook({
+                event: isNudge ? 'task_nudge' : 'task_delegation',
+                channel: task.channel || 'whatsapp',
+                assignee: task.assignee,
+                phone: task.assigneePhone,
+                email: task.assigneeEmail,
+                taskTitle: task.title,
+                subtaskTitle: '',
+                dueDate: task.dueDate,
+                priority: tierLabel,
+                message: msg,
+              });
+              if (res.ok) {
+                task.delegationStatus = 'auto_sent';
+                task.delegatedAt = formatNowTimestamp();
+                showToast(`⚡ Auto-sent in background to ${task.assignee}!`);
+              } else {
+                task.delegationStatus = 'failed';
+                showToast(`⚠️ Webhook failed for ${task.assignee} — click Retry or Copy`);
+              }
+            } else {
+              dispatchMessage(task.channel || 'whatsapp', {
+                phone: task.assigneePhone,
+                email: task.assigneeEmail,
+                subjectTitle: task.title,
+                message: msg,
+              });
+              task.delegationStatus = 'sent';
+              showToast(isNudge ? `🔔 Follow-up sent to ${task.assignee}!` : `📤 Delegation message opened for ${task.assignee}!`);
+            }
+            saveTasks();
+            renderTasks();
+          });
+        });
+
+        // Whole-Task Retry Webhook Button
+        container.querySelectorAll('.whole-retry-btn').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            if (!task) return;
+            const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
+            const msg =
+              task.delegateMsg ||
+              buildDelegationMessage({
+                assignee: task.assignee,
+                taskTitle: task.title,
+                notes: task.notes,
+                tierLabel,
+                dueDate: task.dueDate,
+                dueTime: task.dueTime,
+              });
+            const res = await sendZeroClickWebhook({
+              event: 'task_delegation_retry',
+              channel: task.channel || 'whatsapp',
+              assignee: task.assignee,
+              phone: task.assigneePhone,
+              email: task.assigneeEmail,
+              taskTitle: task.title,
+              subtaskTitle: '',
+              dueDate: task.dueDate,
+              priority: tierLabel,
+              message: msg,
+            });
+            if (res.ok) {
+              task.delegationStatus = 'auto_sent';
+              task.delegatedAt = formatNowTimestamp();
+              showToast(`⚡ Retry succeeded for ${task.assignee}!`);
+            } else {
+              showToast(`⚠️ Webhook still unreachable for ${task.assignee}`);
+            }
+            saveTasks();
+            renderTasks();
+          });
+        });
+
+        container.querySelectorAll('.whole-copy-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            if (!task) return;
+            const msg =
+              task.delegateMsg ||
+              buildDelegationMessage({
+                assignee: task.assignee,
+                taskTitle: task.title,
+                notes: task.notes,
+                tierLabel: TIERS[getTierKey(task.urgent, task.important)].label,
+                dueDate: task.dueDate,
+                dueTime: task.dueTime,
+              });
+            copyToClipboard(msg);
+          });
+        });
+
+        // Pomodoro Start on Task or Subtask
+<!-- ... existing code ... -->
+      // Save Task & Execute Zero-Click Background Dispatch or Build Manual Queue
+      document.getElementById('task-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('form-task-id').value;
+        const title = document.getElementById('form-title').value.trim();
+        if (!title) return;
+
+        const urgent = document.getElementById('form-urgent').checked;
+        const important = document.getElementById('form-important').checked;
+        const dueDate = document.getElementById('form-due-date').value;
+        const dueTime = document.getElementById('form-due-time').value;
+        const tierLabel = TIERS[getTierKey(urgent, important)].label;
+
+        const wholeMode = document.getElementById('form-whole-assignee-mode').value;
+        const assignee = wholeMode === 'self' ? '' : document.getElementById('form-whole-name').value.trim();
+        const assigneePhone = wholeMode === 'self' ? '' : document.getElementById('form-whole-phone').value.trim();
+        const assigneeEmail = wholeMode === 'self' ? '' : document.getElementById('form-whole-email').value.trim();
+        const channel = document.getElementById('form-whole-channel').value;
+        const delegateMsg =
+          assignee
+            ? document.getElementById('form-whole-msg').value.trim() ||
+              buildDelegationMessage({ assignee, taskTitle: title, notes: document.getElementById('form-notes').value.trim(), tierLabel, dueDate, dueTime })
+            : '';
+
+        // Process Subtasks & auto-save quick contacts if checked
+        let contactsChanged = false;
+        const finalizedSubtasks = builderSubtasks
+          .filter((s) => s.title.trim())
+          .map((s) => {
+            const cleanAssignee = s.assignMode === 'self' ? '' : (s.assignee || '').trim();
+            const cleanPhone = s.assignMode === 'self' ? '' : (s.assigneePhone || '').trim();
+            if (s.assignMode === 'quick' && s.saveToTeam && cleanAssignee && cleanPhone) {
+              if (!contacts.some((c) => c.phone === cleanPhone)) {
+                contacts.unshift({ id: generateId('c'), name: cleanAssignee, phone: cleanPhone, email: '', role: 'Quick Contact' });
+                contactsChanged = true;
+              }
+            }
+            return {
+              id: s.id || generateId('sub'),
+              title: s.title.trim(),
+              completed: Boolean(s.completed),
+              assignee: cleanAssignee,
+              assigneePhone: cleanPhone,
+              assigneeEmail: s.assigneeEmail || '',
+              channel: s.channel || 'whatsapp',
+              delegationStatus: cleanAssignee ? s.delegationStatus || 'pending' : '',
+              delegatedAt: s.delegatedAt || '',
+            };
+          });
+
+        if (contactsChanged) saveContacts();
+
+        const taskId = id || generateId('task');
+        const existing = id ? tasks.find((t) => t.id === id) : null;
+
+        const savedTask = {
+          id: taskId,
+          title,
+          notes: document.getElementById('form-notes').value.trim(),
+          dueDate,
+          dueTime,
+          urgent,
+          important,
+          category: document.getElementById('form-category').value,
+          effort: document.getElementById('form-effort').value,
+          recurrence: document.getElementById('form-recurrence').value,
+          streak: existing ? existing.streak || 0 : 0,
+          focusMinutes: existing ? existing.focusMinutes || 0 : 0,
+          assignee,
+          assigneePhone,
+          assigneeEmail,
+          channel,
+          delegationStatus: assignee ? existing?.delegationStatus || 'pending' : '',
+          delegatedAt: existing?.delegatedAt || '',
+          delegateMsg,
+          completed: existing ? existing.completed : false,
+          createdAt: existing ? existing.createdAt : getTodayISO(),
+          subtasks: finalizedSubtasks,
+        };
+
+        if (existing) {
+          const idx = tasks.findIndex((t) => t.id === id);
+          tasks[idx] = savedTask;
+        } else {
+          tasks.unshift(savedTask);
+        }
+
+        if (finalizedSubtasks.length > 0) expandedTaskIds.add(taskId);
+
+        // Collect all pending delegation items (whole task + subtasks)
+        const pendingItems = [];
+        const isNotYetSent = (st) => st !== 'sent' && st !== 'auto_sent';
+
+        if (savedTask.assignee && isNotYetSent(savedTask.delegationStatus)) {
+          pendingItems.push({
+            taskId,
+            subtaskId: null,
+            assignee: savedTask.assignee,
+            phone: savedTask.assigneePhone,
+            email: savedTask.assigneeEmail,
+            channel: savedTask.channel,
+            taskTitle: savedTask.title,
+            subtaskTitle: '',
+            dueDate,
+            priority: tierLabel,
+            message: savedTask.delegateMsg,
+            sent: false,
+          });
+        }
+
+        finalizedSubtasks.forEach((sub) => {
+          if (sub.assignee && isNotYetSent(sub.delegationStatus)) {
+            const msg = buildDelegationMessage({
+              assignee: sub.assignee,
+              taskTitle: savedTask.title,
+              subtaskTitle: sub.title,
+              tierLabel,
+              dueDate,
+              dueTime,
+            });
+            pendingItems.push({
+              taskId,
+              subtaskId: sub.id,
+              assignee: sub.assignee,
+              phone: sub.assigneePhone,
+              email: sub.assigneeEmail,
+              channel: sub.channel,
+              taskTitle: savedTask.title,
+              subtaskTitle: sub.title,
+              dueDate,
+              priority: tierLabel,
+              message: msg,
+              sent: false,
+            });
+          }
+        });
+
+        saveTasks();
+        renderTasks();
+        closeTaskModal();
+
+        if (pendingItems.length > 0 && (settings.webhookUrl || '').trim()) {
+          // TRUE ZERO-CLICK SILENT BACKGROUND DISPATCH
+          let autoSentCount = 0;
+          const failedItems = [];
+
+          await Promise.all(
+            pendingItems.map(async (item) => {
+              const res = await sendZeroClickWebhook({
+                event: item.subtaskId ? 'subtask_delegation' : 'task_delegation',
+                channel: item.channel,
+                assignee: item.assignee,
+                phone: item.phone,
+                email: item.email,
+                taskTitle: item.taskTitle,
+                subtaskTitle: item.subtaskTitle,
+                dueDate: item.dueDate,
+                priority: item.priority,
+                message: item.message,
+              });
+
+              const nowTs = formatNowTimestamp();
+              if (res.ok) {
+                autoSentCount++;
+                if (item.subtaskId) {
+                  const s = (savedTask.subtasks || []).find((x) => x.id === item.subtaskId);
+                  if (s) {
+                    s.delegationStatus = 'auto_sent';
+                    s.delegatedAt = nowTs;
+                  }
+                } else {
+                  savedTask.delegationStatus = 'auto_sent';
+                  savedTask.delegatedAt = nowTs;
+                }
+              } else {
+                if (item.subtaskId) {
+                  const s = (savedTask.subtasks || []).find((x) => x.id === item.subtaskId);
+                  if (s) s.delegationStatus = 'failed';
+                } else {
+                  savedTask.delegationStatus = 'failed';
+                }
+                failedItems.push(item);
+              }
+            })
+          );
+
+          saveTasks();
+          renderTasks();
+
+          if (failedItems.length > 0) {
+            dispatchQueue = failedItems;
+            renderDispatchQueue();
+            showToast(`⚡ ${autoSentCount} auto-sent; ${failedItems.length} failed (manual fallback ready).`);
+          } else {
+            showToast(`⚡ ${autoSentCount} delegation message${autoSentCount > 1 ? 's' : ''} auto-sent in background!`);
+          }
+        } else if (pendingItems.length > 0) {
+          dispatchQueue = pendingItems;
+          renderDispatchQueue();
+          showToast(`Saved! ${pendingItems.length} delegation message${pendingItems.length > 1 ? 's' : ''} ready to send.`);
+        } else {
+          showToast(id ? 'Task updated!' : 'Task added & prioritized!');
+        }
+      });
+
+      // Team & Contacts Modal Events
+<!-- ... existing code ... -->
+      // Settings & Reminders Modal Events
+      const settingsModal = document.getElementById('settings-modal');
+      function openSettingsModal() {
+        const statusEl = document.getElementById('notif-permission-status');
+        if ('Notification' in window && Notification.permission === 'granted') {
+          statusEl.textContent = 'Enabled';
+        } else {
+          statusEl.textContent = 'Click Enable for system alerts';
+        }
+        document.getElementById('setting-sound').checked = settings.soundEnabled;
+        document.getElementById('setting-dump-enabled').checked = settings.dumpNotifEnabled;
+        document.getElementById('setting-dump-time').value = settings.dumpNotifTime;
+        document.getElementById('setting-review-enabled').checked = settings.reviewNotifEnabled;
+        document.getElementById('setting-review-time').value = settings.reviewNotifTime;
+        document.getElementById('setting-webhook-url').value = settings.webhookUrl || '';
+        document.getElementById('setting-webhook-secret').value = settings.webhookSecret || '';
+        document.getElementById('test-webhook-status').textContent = '';
+        updateAutoSendHeaderUI();
+        renderDeliveryLog();
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      }
+      document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
+      document.getElementById('header-autosend-btn').addEventListener('click', openSettingsModal);
+
+      const closeSettings = () => {
+        settings.soundEnabled = document.getElementById('setting-sound').checked;
+        settings.dumpNotifEnabled = document.getElementById('setting-dump-enabled').checked;
+        settings.dumpNotifTime = document.getElementById('setting-dump-time').value || '21:00';
+        settings.reviewNotifEnabled = document.getElementById('setting-review-enabled').checked;
+        settings.reviewNotifTime = document.getElementById('setting-review-time').value || '20:30';
+        settings.webhookUrl = document.getElementById('setting-webhook-url').value.trim();
+        settings.webhookSecret = document.getElementById('setting-webhook-secret').value.trim();
+        saveSettings();
+        updateAutoSendHeaderUI();
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      };
+      document.getElementById('close-settings-modal').addEventListener('click', closeSettings);
+      document.getElementById('done-settings-btn').addEventListener('click', closeSettings);
+
+      // Setup Wizard Tabs
+      document.querySelectorAll('.wiz-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.wizTab;
+          document.querySelectorAll('.wiz-tab-btn').forEach((b) => {
+            const active = b.dataset.wizTab === target;
+            b.className = active
+              ? 'wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+              : 'wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+          });
+          document.querySelectorAll('.wiz-panel').forEach((p) => p.classList.add('hidden'));
+          const panel = document.getElementById(`wiz-panel-${target}`);
+          if (panel) panel.classList.remove('hidden');
+        });
+      });
+
+      // Copy Google Apps Script Code
+      document.getElementById('copy-gas-script-btn').addEventListener('click', () => {
+        const code = document.getElementById('gas-script-code').textContent;
+        copyToClipboard(code);
+      });
+
+      // Test Webhook Button
+      document.getElementById('test-webhook-btn').addEventListener('click', async () => {
+        const urlVal = document.getElementById('setting-webhook-url').value.trim();
+        const secretVal = document.getElementById('setting-webhook-secret').value.trim();
+        const statusEl = document.getElementById('test-webhook-status');
+        if (!urlVal) {
+          statusEl.className = 'text-[11px] font-bold text-rose-600';
+          statusEl.textContent = 'Enter a Webhook URL first.';
+          return;
+        }
+        settings.webhookUrl = urlVal;
+        settings.webhookSecret = secretVal;
+        saveSettings();
+        updateAutoSendHeaderUI();
+
+        statusEl.className = 'text-[11px] font-bold text-indigo-600';
+        statusEl.textContent = '⏳ Sending test payload...';
+
+        const res = await sendZeroClickWebhook({
+          event: 'test_ping',
+          channel: 'whatsapp',
+          assignee: 'Test Recipient',
+          phone: '+919876543210',
+          email: 'test@example.com',
+          taskTitle: 'FocusFlow AI Connection Test',
+          subtaskTitle: 'Verify Zero-Click Background Automation',
+          dueDate: getTodayISO(),
+          priority: 'Do First',
+          message: 'Hello from FocusFlow AI! Your Zero-Click Background Webhook is live and working.',
+        });
+
+        if (res.ok) {
+          statusEl.className = 'text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400';
+          statusEl.textContent = '✅ Connected! Test payload delivered.';
+          showToast('⚡ Test webhook delivered!');
+        } else {
+          statusEl.className = 'text-[11px] font-extrabold text-rose-600 dark:text-rose-400';
+          statusEl.textContent = `❌ Failed (${res.error || 'CORS/Network error'})`;
+        }
+      });
+
+      // Clear Delivery Log
+      document.getElementById('clear-delivery-log-btn').addEventListener('click', () => {
+        deliveryLogs = [];
+        saveDeliveryLogs();
+        renderDeliveryLog();
+        showToast('Delivery log cleared');
+      });
+      document.getElementById('request-notif-btn').addEventListener('click', async () => {
+        if ('Notification' in window) {
+          await Notification.requestPermission();
+          showToast('Notification permission updated');
+        }
+      });
+// ... existing code ...
+      // ==========================================
+      // Boot App
+      // ==========================================
+      loadState();
+      updateAutoSendHeaderUI();
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+      renderTasks();
+    })();
+  </script>
+</body>
+</html>
