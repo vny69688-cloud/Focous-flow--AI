@@ -1,351 +1,727 @@
-<!-- ... existing code ... -->
-      <!-- Header Controls -->
+```html
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusFlow AI — Smart Eisenhower To-Do &amp; Delegation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-slate-50 to-fuchsia-50 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white flex items-center justify-center shadow-md shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 to-fuchsia-600 dark:from-indigo-400 dark:to-fuchsia-400 bg-clip-text text-transparent leading-tight">
+            FocusFlow AI
+          </h1>
+          <p id="header-date" class="text-[11px] font-medium text-slate-500 dark:text-slate-400"></p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <!-- Zero-Click Auto-Send Status Pill -->
-        <button
-          type="button"
-          id="header-autosend-btn"
-          title="Configure Zero-Click Background Automation"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-extrabold transition-all shadow-xs bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:brightness-95"
-        >
+        <button type="button" id="header-autosend-btn" title="Zero-Click Background Automation" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] sm:text-xs font-extrabold transition-all bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
           <span id="header-autosend-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="header-autosend-label">⚡ Auto-Send: OFF</span>
         </button>
 
-        <!-- AI Brain Dump Modal Trigger -->
-        <button
-          type="button"
-          id="open-dump-modal-btn"
-<!-- ... existing code ... -->
-            // Whole-task delegation strip
-            let wholeDelegationStrip = '';
-            if (task.assignee) {
-              const chIcon = task.channel === 'sms' ? '📱 SMS' : task.channel === 'email' ? '📧 Email' : '💬 WhatsApp';
-              const sentAtStr = task.delegatedAt ? ` (${task.delegatedAt})` : '';
-              let statusTxt = `<span class="text-amber-600 dark:text-amber-400 font-bold">Ready to Send</span>`;
-              if (task.delegationStatus === 'auto_sent') {
-                statusTxt = `<span class="text-emerald-600 dark:text-emerald-400 font-extrabold">⚡ Auto-Sent ✓${escapeHtml(sentAtStr)}</span>`;
-              } else if (task.delegationStatus === 'failed') {
-                statusTxt = `<span class="text-rose-600 dark:text-rose-400 font-extrabold">⚠️ Webhook Failed</span>`;
-              } else if (task.delegationStatus === 'sent') {
-                statusTxt = `<span class="text-indigo-600 dark:text-indigo-400 font-bold">Sent • Waiting</span>`;
-              }
-              const isSentOrAuto = task.delegationStatus === 'sent' || task.delegationStatus === 'auto_sent';
-              wholeDelegationStrip = `
-                <div class="mt-2.5 px-3 py-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-bold text-slate-800 dark:text-slate-200">🤝 Delegated to ${escapeHtml(task.assignee)}</span>
-                    <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 text-[10px] font-bold border border-amber-200 dark:border-amber-800">${chIcon}</span>
-                    ${statusTxt}
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    ${
-                      task.delegationStatus === 'failed'
-                        ? `<button type="button" class="whole-retry-btn px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shadow-xs">🔄 Retry Webhook</button>`
-                        : ''
-                    }
-                    <button type="button" class="whole-send-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-bold shadow-xs">
-                      ${isSentOrAuto ? '🔔 Nudge' : '📤 Send Now'}
-                    </button>
-                    <button type="button" class="whole-copy-btn px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">
-                      📋 Copy
-                    </button>
-                  </div>
-                </div>
-              `;
-            }
+        <button type="button" id="open-review-btn" title="Daily Review & Rollover" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+          🌙 <span class="hidden sm:inline">Review</span>
+        </button>
 
-            // Subtasks Summary & Expandable Section
-            const doneSubs = subtasks.filter((s) => s.completed).length;
-            const delSubs = subtasks.filter((s) => s.assignee).length;
-            const subPct = subtasks.length ? Math.round((doneSubs / subtasks.length) * 100) : 0;
+        <button type="button" id="open-team-btn" title="Team Contacts" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+          👥 <span class="hidden sm:inline">Team</span>
+        </button>
 
-            const subtaskRowsHtml = subtasks
-              .map((sub) => {
-                const chLabel = sub.channel === 'sms' ? '📱 SMS' : sub.channel === 'email' ? '📧 Email' : '💬 WhatsApp';
-                let subStatusLabel = 'Ready to Send';
-                let subBadgeColors = 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300';
-                if (sub.delegationStatus === 'auto_sent') {
-                  subStatusLabel = `⚡ Auto-Sent ✓${sub.delegatedAt ? ' ' + sub.delegatedAt : ''}`;
-                  subBadgeColors = 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300';
-                } else if (sub.delegationStatus === 'failed') {
-                  subStatusLabel = '⚠️ Webhook Failed';
-                  subBadgeColors = 'bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300';
-                } else if (sub.delegationStatus === 'sent') {
-                  subStatusLabel = 'Sent • Waiting';
-                }
-                const subIsSent = sub.delegationStatus === 'sent' || sub.delegationStatus === 'auto_sent';
-                const subDelBadge = sub.assignee
-                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${subBadgeColors}">
-                      🤝 ${escapeHtml(sub.assignee)} · ${chLabel} · ${escapeHtml(subStatusLabel)}
-                    </span>`
-                  : `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500">Myself</span>`;
+        <button type="button" id="open-export-btn" title="Export to Excel" class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-slate-700 transition-colors">
+          📊 <span class="hidden sm:inline">Excel</span>
+        </button>
 
-                return `
-                  <div data-sub-id="${sub.id}" class="p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                      <button type="button" class="sub-toggle-btn w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                        sub.completed
-                          ? 'bg-emerald-500 border-emerald-500 text-white'
-                          : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
-                      }">
-                        ${sub.completed ? '<i class="fa-solid fa-check text-[9px]"></i>' : ''}
-                      </button>
-                      <div class="min-w-0 flex-1">
-                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-200 break-words ${sub.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(sub.title)}</p>
-                        <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                          ${subDelBadge}
-                        </div>
-                      </div>
-                    </div>
+        <button type="button" id="theme-toggle-btn" title="Toggle Dark/Light Mode" aria-label="Toggle Theme" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+          <span id="theme-icon" class="text-sm">🌙</span>
+        </button>
 
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      ${
-                        sub.assignee && !sub.completed
-                          ? `${
-                              sub.delegationStatus === 'failed'
-                                ? `<button type="button" class="sub-retry-btn px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold shadow-xs">🔄 Retry</button>`
-                                : ''
-                            }
-                            <button type="button" class="sub-send-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[10px] font-extrabold shadow-xs">
-                              ${subIsSent ? '🔔 Nudge' : '📤 Send'}
-                            </button>
-                            <button type="button" class="sub-copy-btn px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold" title="Copy message">
-                              📋
-                            </button>`
-                          : ''
-                      }
-                      <button type="button" class="sub-focus-btn p-1.5 rounded-lg text-indigo-500 hover:bg-indigo-50 dark:hover:bg-slate-700 text-[11px]" title="Focus on this subtask">
-                        <i class="fa-solid fa-play"></i>
-                      </button>
-                    </div>
-                  </div>
-                `;
-              })
-              .join('');
+        <button type="button" id="open-add-task-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+          <span>+</span><span>Add Task</span>
+        </button>
+      </div>
+    </div>
+  </header>
 
-            return `
-<!-- ... existing code ... -->
-  <!-- ========================================== -->
-  <!-- MODAL 5: ZERO-CLICK AUTOMATION & REMINDERS -->
-  <!-- ========================================== -->
-  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
-    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-auto space-y-4">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-        <div class="flex items-center gap-2.5">
-          <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 text-white flex items-center justify-center shadow-xs">
-            <i class="fa-solid fa-bolt"></i>
-          </span>
-          <div>
-            <h2 class="font-sans text-lg font-extrabold text-slate-900 dark:text-white">Zero-Click Automation &amp; Reminders</h2>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Silent background dispatch for WhatsApp, SMS &amp; Email + Smart Alarms</p>
+  <!-- Alert Banner (Reminders / Priority Digest) -->
+  <div id="alert-banner" class="hidden bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold">
+      <div class="flex items-center gap-2">
+        <span>🔔</span>
+        <span id="alert-banner-text"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="alert-banner-action" class="px-3 py-1 rounded-lg bg-white text-indigo-700 text-xs font-bold">Open</button>
+        <button type="button" id="alert-banner-close" class="px-2 py-1 rounded-lg hover:bg-white/20">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Delegation Dispatch Queue Banner -->
+  <div id="dispatch-queue-banner" class="hidden max-w-5xl w-full mx-auto px-3 sm:px-6 pt-4">
+    <div class="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-2xl p-4 shadow-sm space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-xs sm:text-sm font-extrabold text-amber-900 dark:text-amber-200">📤 Delegation Dispatch Queue — Tap to Send</h3>
+        <button type="button" id="close-dispatch-queue" class="text-xs font-bold text-amber-700 dark:text-amber-300 hover:underline">Dismiss</button>
+      </div>
+      <div id="dispatch-queue-list" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 flex-1 space-y-5">
+
+    <!-- Summary Stat Cards & Progress -->
+    <section class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-3xl border border-white/60 dark:border-slate-800 p-4 shadow-sm space-y-3.5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="p-3 rounded-2xl bg-gradient-to-br from-rose-50 to-pink-50 dark:from-rose-950/40 dark:to-pink-950/30 border border-rose-200/70 dark:border-rose-900/60">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">🔥 Do First</p>
+          <p id="stat-q1" class="text-2xl font-extrabold text-rose-700 dark:text-rose-300 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-indigo-950/40 dark:to-blue-950/30 border border-indigo-200/70 dark:border-indigo-900/60">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">📅 Schedule</p>
+          <p id="stat-q2" class="text-2xl font-extrabold text-indigo-700 dark:text-indigo-300 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/30 border border-amber-200/70 dark:border-amber-900/60">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">🤝 Delegated</p>
+          <p id="stat-del" class="text-2xl font-extrabold text-amber-700 dark:text-amber-300 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/30 border border-emerald-200/70 dark:border-emerald-900/60">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">✅ Done</p>
+          <p id="stat-done" class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">0%</p>
+        </div>
+      </div>
+
+      <!-- Progress Bar + AI Focus Brief -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        <div class="flex-1 space-y-1">
+          <div class="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <span>Overall Completion Progress</span>
+            <span id="progress-label">0 / 0 tasks</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
         </div>
-        <button type="button" id="close-settings-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600">
-          <i class="fa-solid fa-xmark text-lg"></i>
+        <button type="button" id="ai-brief-btn" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:brightness-110 text-white text-xs font-extrabold shadow-sm transition-all">
+          <span>✨ AI Focus Brief</span>
         </button>
       </div>
 
-      <div class="max-h-[78vh] overflow-y-auto pr-1 space-y-4">
-        <!-- ZERO-CLICK BACKGROUND WEBHOOK ENGINE -->
-        <div id="zero-click-section" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/70 to-indigo-50/70 dark:from-emerald-950/40 dark:via-slate-900 dark:to-indigo-950/40 border border-emerald-200 dark:border-emerald-800/70 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                ⚡ Zero-Click Background Webhook Engine
-              </h3>
-              <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
-                When active, saving a delegated task/subtask sends an immediate background HTTP POST—no popups or extra clicks needed.
-              </p>
-            </div>
-            <span id="wizard-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">
-              Inactive (Manual Mode)
-            </span>
+      <div id="ai-brief-box" class="hidden p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50 to-fuchsia-50 dark:from-indigo-950/50 dark:to-fuchsia-950/40 border border-indigo-200 dark:border-indigo-800 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed"></div>
+    </section>
+
+    <!-- Smart AI Brain Dump Card -->
+    <section class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-md rounded-3xl border border-indigo-200/70 dark:border-indigo-900/60 p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🧠</span>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Smart AI Brain Dump</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Type, paste, or speak messy thoughts — AI extracts, dates &amp; prioritizes them</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="voice-dump-btn" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold hover:bg-rose-100 transition-colors">
+            🎙️ Voice
+          </button>
+          <button type="button" id="sample-dump-btn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+            Try Sample
+          </button>
+        </div>
+      </div>
+
+      <textarea id="brain-dump-input" rows="2" placeholder="e.g., Pay electricity bill today urgent, ask Rohan to send Q3 invoice by tomorrow 4pm, plan next month fitness routine..." class="w-full p-3 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-y"></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="voice-status" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Works offline with Smart Local NLP or live Gemini API</span>
+        <button type="button" id="organize-dump-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 hover:brightness-110 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-all">
+          <span>✨ Organize with AI Agent</span>
+        </button>
+      </div>
+
+      <!-- AI Draft Review Area -->
+      <div id="ai-drafts-panel" class="hidden pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">✨ Review Extracted Tasks</h3>
+          <div class="flex items-center gap-2">
+            <button type="button" id="discard-drafts-btn" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold">Discard</button>
+            <button type="button" id="commit-drafts-btn" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">Add All to List</button>
+          </div>
+        </div>
+        <div id="ai-drafts-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <section class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-3xl border border-white/60 dark:border-slate-800 p-3.5 shadow-sm space-y-3">
+      <div class="relative">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+        <input type="text" id="search-input" placeholder="Search tasks, subtasks, notes, or people..." class="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5" id="filter-pills">
+        <button type="button" data-filter="all" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900">All</button>
+        <button type="button" data-filter="q1" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🔥 Do First</button>
+        <button type="button" data-filter="q2" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">📅 Schedule</button>
+        <button type="button" data-filter="q3" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🤝 Delegate</button>
+        <button type="button" data-filter="q4" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">🌿 Later</button>
+        <button type="button" data-filter="overdue" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">⏰ Overdue</button>
+        <button type="button" data-filter="completed" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">✅ Completed</button>
+      </div>
+    </section>
+
+    <!-- Prioritized Task List -->
+    <section id="task-list" class="space-y-3 pb-16"></section>
+  </main>
+
+  <!-- Floating Pomodoro Focus Timer -->
+  <div id="pomodoro-widget" class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-80 z-40 bg-slate-900 dark:bg-slate-800 text-white rounded-3xl p-4 shadow-2xl border border-slate-700 space-y-3">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-400">⏱️ Pomodoro Focus</p>
+        <p id="pomo-task-label" class="text-xs font-bold truncate mt-0.5">Focus Session</p>
+      </div>
+      <button type="button" id="pomo-close-btn" class="text-slate-400 hover:text-white text-sm">✕</button>
+    </div>
+    <div class="flex items-center justify-between">
+      <span id="pomo-display" class="text-3xl font-extrabold font-mono tracking-tight">25:00</span>
+      <div class="flex gap-1">
+        <button type="button" data-pomo-mode="focus" class="pomo-mode-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-600 text-white">25m</button>
+        <button type="button" data-pomo-mode="short" class="pomo-mode-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-700 text-slate-300">5m</button>
+        <button type="button" data-pomo-mode="long" class="pomo-mode-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-700 text-slate-300">15m</button>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" id="pomo-toggle-btn" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold">Start</button>
+      <button type="button" id="pomo-reset-btn" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold">Reset</button>
+    </div>
+  </div>
+
+  <!-- MODAL 1: ADD / EDIT TASK & SUBTASKS -->
+  <div id="task-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 id="task-modal-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Add Smart Task</h2>
+        <button type="button" id="close-task-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <form id="task-form" class="mt-4 space-y-4">
+        <input type="hidden" id="form-task-id" />
+
+        <!-- Live Eisenhower Priority Preview -->
+        <div id="form-priority-banner" class="p-3 rounded-2xl border flex items-center justify-between gap-2">
+          <div>
+            <p id="form-priority-title" class="text-xs font-extrabold uppercase tracking-wide"></p>
+            <p id="form-priority-desc" class="text-[11px] opacity-85"></p>
+          </div>
+          <span id="form-priority-rank" class="px-2.5 py-1 rounded-xl bg-white/70 dark:bg-slate-900/50 text-[11px] font-extrabold"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="form-title" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Task Title *</label>
+            <input type="text" id="form-title" required placeholder="What needs to get done?" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div class="sm:col-span-2">
-              <label for="setting-webhook-url" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Webhook URL (Apps Script, Make, Zapier, Power Automate)</label>
-              <input type="url" id="setting-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
-            </div>
-            <div>
-              <label for="setting-webhook-secret" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Secret Token (Optional)</label>
-              <input type="text" id="setting-webhook-secret" placeholder="e.g., my_secret_123" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
-            </div>
+          <div class="sm:col-span-2">
+            <label for="form-notes" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+            <textarea id="form-notes" rows="2" placeholder="Context, links, or deliverables..." class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none"></textarea>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <button type="button" id="test-webhook-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition-colors">
-              <i class="fa-solid fa-bolt"></i>
-              <span>⚡ Send Test Webhook</span>
-            </button>
-            <span id="test-webhook-status" class="text-[11px] font-bold text-slate-500 dark:text-slate-400"></span>
+          <div>
+            <label for="form-due-date" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Due Date</label>
+            <input type="date" id="form-due-date" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
           </div>
-
-          <!-- 3-TAB ZERO-CLICK SETUP WIZARD -->
-          <div class="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 space-y-2.5">
-            <div class="flex flex-wrap gap-1.5" role="tablist">
-              <button type="button" data-wiz-tab="gas" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 dark:bg-white text-white dark:text-slate-900">
-                1. Free Google Apps Script (2-Min)
-              </button>
-              <button type="button" data-wiz-tab="make" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                2. Make.com / Zapier
-              </button>
-              <button type="button" data-wiz-tab="pa" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                3. Power Automate
-              </button>
-            </div>
-
-            <!-- Tab 1: Google Apps Script -->
-            <div id="wiz-panel-gas" class="wiz-panel p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="font-bold text-slate-800 dark:text-slate-200">
-                  1) Open <span class="text-indigo-600 dark:text-indigo-400">script.google.com</span> &rarr; New Project &rarr; Paste code &rarr; Deploy &rarr; Web App (Access: <em>Anyone</em>).
-                </p>
-                <button type="button" id="copy-gas-script-btn" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shrink-0">
-                  <i class="fa-solid fa-copy mr-1"></i> Copy Script
-                </button>
-              </div>
-              <pre id="gas-script-code" class="p-2.5 rounded-xl bg-slate-900 text-emerald-300 text-[10px] font-mono overflow-x-auto max-h-40 leading-relaxed select-all">function doPost(e) {
-  var SECRET_TOKEN = ""; // Optional: match Secret Token in FocusFlow AI
-  var TWILIO_SID = "";   // Optional: Twilio Account SID for auto SMS/WhatsApp
-  var TWILIO_TOKEN = ""; // Optional: Twilio Auth Token
-  var TWILIO_FROM = "";  // Optional: e.g. "whatsapp:+14155238886" or "+1234567890"
-
-  var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
-  var data = JSON.parse(raw);
-  if (SECRET_TOKEN && data.secret !== SECRET_TOKEN) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Invalid secret" }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-
-  // 1. Log every delegation to Google Sheet ("Delegations" tab)
-  var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create("FocusFlow AI Delegations");
-  var sheet = ss.getSheetByName("Delegations") || ss.insertSheet("Delegations");
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["Timestamp", "Event", "Channel", "Assignee", "Phone", "Email", "Task", "Subtask", "Due Date", "Priority", "Message"]);
-  }
-  sheet.appendRow([new Date(), data.event, data.channel, data.assignee, data.phone, data.email, data.taskTitle, data.subtaskTitle, data.dueDate, data.priority, data.message]);
-
-  // 2. Send Email automatically if channel is 'email' or email is provided
-  if (data.email && (data.channel === "email" || !TWILIO_SID)) {
-    var subject = "Action Item: " + (data.subtaskTitle || data.taskTitle);
-    var htmlBody = "&lt;p&gt;Hi &lt;strong&gt;" + (data.assignee || "Team") + "&lt;/strong&gt;,&lt;/p&gt;" +
-      "&lt;p&gt;" + String(data.message || "").replace(/\n/g, "&lt;br&gt;") + "&lt;/p&gt;" +
-      "&lt;p style='color:#64748b;font-size:12px;'&gt;Priority: " + data.priority + " | Due: " + (data.dueDate || "ASAP") + "&lt;/p&gt;";
-    MailApp.sendEmail({ to: data.email, subject: subject, htmlBody: htmlBody });
-  }
-
-  // 3. Optional Twilio WhatsApp / SMS auto-dispatch
-  if (TWILIO_SID && TWILIO_TOKEN && TWILIO_FROM && data.phone) {
-    var toNum = data.channel === "whatsapp" ? "whatsapp:" + data.phone : data.phone;
-    UrlFetchApp.fetch("https://api.twilio.com/2010-04-01/Accounts/" + TWILIO_SID + "/Messages.json", {
-      method: "post",
-      headers: { Authorization: "Basic " + Utilities.base64Encode(TWILIO_SID + ":" + TWILIO_TOKEN) },
-      payload: { To: toNum, From: TWILIO_FROM, Body: data.message }
-    });
-  }
-
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-}</pre>
-            </div>
-
-            <!-- Tab 2: Make.com / Zapier -->
-            <div id="wiz-panel-make" class="wiz-panel hidden p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
-              <p class="font-bold text-slate-900 dark:text-white">Route WhatsApp, SMS &amp; Email in Make.com or Zapier:</p>
-              <ol class="list-decimal list-inside space-y-1 text-[11px]">
-                <li>Create a Scenario/Zap with trigger <strong>Webhooks &rarr; Custom Webhook / Catch Hook</strong> and paste the URL above.</li>
-                <li>FocusFlow AI sends JSON keys: <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">event</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">secret</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">channel</code> (<code class="text-[10px]">whatsapp</code> | <code class="text-[10px]">sms</code> | <code class="text-[10px]">email</code>), <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">assignee</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">phone</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">email</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">taskTitle</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">subtaskTitle</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">dueDate</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">priority</code>, <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px]">message</code>.</li>
-                <li>Add a <strong>Router / Paths</strong> based on <code class="text-[10px]">channel</code>: route <strong>whatsapp</strong> to <em>WhatsApp Business Cloud</em>, <strong>sms</strong> to <em>Twilio / MSG91</em>, and <strong>email</strong> to <em>Gmail / Outlook</em>.</li>
-              </ol>
-            </div>
-
-            <!-- Tab 3: Power Automate -->
-            <div id="wiz-panel-pa" class="wiz-panel hidden p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
-              <p class="font-bold text-slate-900 dark:text-white">Microsoft Power Automate (Office 365 / Teams):</p>
-              <ol class="list-decimal list-inside space-y-1 text-[11px]">
-                <li>Create an <strong>Automated Cloud Flow</strong> with trigger <strong>When a HTTP request is received</strong> (Method: <code class="text-[10px]">POST</code>).</li>
-                <li>Click <em>Use sample payload to generate schema</em> after clicking <strong>⚡ Send Test Webhook</strong> above.</li>
-                <li>Add a <strong>Switch</strong> action on <code class="text-[10px]">channel</code> to post a Teams message, send an Office 365 Outlook email, or trigger an SMS connector automatically.</li>
-              </ol>
-            </div>
-          </div>
-
-          <!-- Persistent Background Delivery Log -->
-          <div class="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                📜 Recent Background Delivery Log
-              </span>
-              <button type="button" id="clear-delivery-log-btn" class="text-[11px] font-bold text-rose-600 hover:underline">
-                Clear Log
-              </button>
-            </div>
-            <div id="delivery-log-list" class="space-y-1.5 max-h-36 overflow-y-auto pr-1 text-[11px]"></div>
+          <div>
+            <label for="form-due-time" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Due / Reminder Time</label>
+            <input type="time" id="form-due-time" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
           </div>
         </div>
 
-        <!-- SMART REMINDERS & ALARMS -->
-        <div class="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between gap-2">
+        <!-- Urgent & Important Toggles -->
+        <div class="flex flex-wrap items-center gap-4 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="form-urgent" class="w-4 h-4 rounded text-rose-600" />
+            <span>🔥 Urgent (Auto if &le; 48h)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold">
+            <input type="checkbox" id="form-important" class="w-4 h-4 rounded text-indigo-600" checked />
+            <span>⭐ Important (High Impact)</span>
+          </label>
+        </div>
+
+        <!-- Category, Effort, Recurring -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <p class="text-xs font-bold text-slate-900 dark:text-white">Browser Notifications</p>
+            <label for="form-category" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+            <select id="form-category" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+              <option value="Work">Work</option>
+              <option value="Personal">Personal</option>
+              <option value="Finance">Finance</option>
+              <option value="Health">Health</option>
+              <option value="Study">Study</option>
+              <option value="Errands">Errands</option>
+            </select>
+          </div>
+          <div>
+            <label for="form-effort" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Effort</label>
+            <select id="form-effort" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+              <option value="Quick 15m">Quick (15m)</option>
+              <option value="Medium 30m" selected>Medium (30m)</option>
+              <option value="Deep 1h+">Deep (1h+)</option>
+            </select>
+          </div>
+          <div>
+            <label for="form-recurrence" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Recurring Habit</label>
+            <select id="form-recurrence" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+              <option value="none">None</option>
+              <option value="daily">Daily</option>
+              <option value="weekdays">Weekdays (Mon-Fri)</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Whole-Task Delegation -->
+        <div class="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-900 dark:text-amber-200">🤝 Delegate Whole Task (Optional)</span>
+            <select id="form-whole-assignee-mode" class="px-2.5 py-1 text-xs font-bold bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-xl">
+              <option value="self">Myself (No Delegation)</option>
+              <option value="quick">+ Quick Mobile Number</option>
+            </select>
+          </div>
+
+          <div id="whole-delegate-fields" class="hidden space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="form-whole-name" placeholder="Person Name" class="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+              <input type="tel" id="form-whole-phone" placeholder="Mobile (e.g. 9876543210)" class="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+              <input type="email" id="form-whole-email" placeholder="Email (optional)" class="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <label for="form-whole-channel" class="text-[11px] font-bold">Channel:</label>
+                <select id="form-whole-channel" class="px-2.5 py-1 text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl">
+                  <option value="whatsapp">💬 WhatsApp</option>
+                  <option value="sms">📱 Text / SMS</option>
+                  <option value="email">📧 Email</option>
+                </select>
+              </div>
+              <button type="button" id="ai-polish-msg-btn" class="px-3 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">
+                ✨ AI Polish Message
+              </button>
+            </div>
+            <textarea id="form-whole-msg" rows="2" placeholder="Professional delegation message (auto-drafted if left blank)..." class="w-full p-2.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Individually Delegable Subtasks Builder -->
+        <div class="p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/60 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-extrabold text-indigo-900 dark:text-indigo-200">📋 Subtasks (Assign Each Individually)</span>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Delegate each subtask to a different team member or quick mobile number</p>
+            </div>
+            <button type="button" id="add-subtask-row-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+              + Subtask
+            </button>
+          </div>
+          <div id="subtask-builder-list" class="space-y-2"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" id="cancel-task-modal" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs sm:text-sm font-extrabold shadow-sm">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: TEAM CONTACTS -->
+  <div id="team-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-auto max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">👥 Team &amp; My Contacts</h2>
+        <button type="button" id="close-team-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <!-- Import from Phone Contacts or .vcf -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button type="button" id="pick-phone-contact-btn" class="py-2.5 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold hover:bg-indigo-100 transition-colors">
+          📱 Pick from My Contacts
+        </button>
+        <label class="py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold text-center cursor-pointer hover:bg-emerald-100 transition-colors">
+          📇 Import .vcf Contact Card
+          <input type="file" id="vcf-file-input" accept=".vcf,text/vcard" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Quick Add Contact Form -->
+      <form id="add-contact-form" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+        <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200">Quick Add via Simple Mobile Number</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="text" id="contact-name" required placeholder="Name *" class="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          <input type="tel" id="contact-phone" required placeholder="Mobile Number *" class="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          <input type="email" id="contact-email" placeholder="Email (optional)" class="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          <input type="text" id="contact-role" placeholder="Role (optional)" class="px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+        </div>
+        <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-extrabold">Save Contact</button>
+      </form>
+
+      <div id="team-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: ZERO-CLICK AUTOMATION & REMINDERS -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-auto max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">⚡ Zero-Click Automation &amp; Reminders</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Silent background dispatch, AI API key &amp; daily smart alarms</p>
+        </div>
+        <button type="button" id="close-settings-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <!-- Zero-Click Webhook Engine -->
+      <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 to-indigo-50/70 dark:from-emerald-950/40 dark:to-indigo-950/40 border border-emerald-200 dark:border-emerald-800/70 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="setting-webhook-enabled" class="w-4 h-4 rounded text-emerald-600" />
+            <span class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">Enable Zero-Click Background Auto-Send</span>
+          </label>
+          <span id="wizard-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Manual Mode</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="sm:col-span-2">
+            <label for="setting-webhook-url" class="block text-[11px] font-bold mb-1">Webhook URL (Apps Script, Make, Zapier, Power Automate)</label>
+            <input type="url" id="setting-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          </div>
+          <div>
+            <label for="setting-webhook-secret" class="block text-[11px] font-bold mb-1">Secret Token (Optional)</label>
+            <input type="text" id="setting-webhook-secret" placeholder="e.g. my_secret_123" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="test-webhook-btn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">
+            ⚡ Send Test Webhook
+          </button>
+          <span id="test-webhook-status" class="text-[11px] font-bold text-slate-600 dark:text-slate-300"></span>
+        </div>
+
+        <!-- 3-Tab Setup Wizard -->
+        <div class="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 space-y-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-wiz-tab="gas" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 dark:bg-white text-white dark:text-slate-900">1. Google Apps Script</button>
+            <button type="button" data-wiz-tab="make" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">2. Make / Zapier</button>
+            <button type="button" data-wiz-tab="pa" class="wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">3. Power Automate</button>
+          </div>
+
+          <div id="wiz-panel-gas" class="wiz-panel p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-bold text-slate-700 dark:text-slate-200">Open script.google.com &rarr; New Project &rarr; Paste &rarr; Deploy &rarr; Web App (Anyone).</p>
+              <button type="button" id="copy-gas-script-btn" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold">📋 Copy Script</button>
+            </div>
+            <textarea id="gas-script-textarea" readonly rows="6" class="w-full p-2.5 rounded-xl bg-slate-900 text-emerald-300 text-[10px] font-mono leading-relaxed"></textarea>
+          </div>
+
+          <div id="wiz-panel-make" class="wiz-panel hidden p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1 text-slate-700 dark:text-slate-300">
+            <p class="font-bold text-slate-900 dark:text-white">Make.com / Zapier Routing:</p>
+            <p>1. Create a Custom Webhook / Catch Hook trigger and paste the URL above.</p>
+            <p>2. Payload JSON includes: <code>event, secret, channel, assignee, phone, email, taskTitle, subtaskTitle, dueDate, priority, message</code>.</p>
+            <p>3. Add a Router by <code>channel</code>: WhatsApp Cloud API, Twilio/MSG91 SMS, or Gmail/Outlook.</p>
+          </div>
+
+          <div id="wiz-panel-pa" class="wiz-panel hidden p-3 rounded-xl bg-white/90 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1 text-slate-700 dark:text-slate-300">
+            <p class="font-bold text-slate-900 dark:text-white">Microsoft Power Automate:</p>
+            <p>1. Create an Automated Cloud Flow with trigger <strong>When a HTTP request is received</strong> (POST).</p>
+            <p>2. Click <strong>Send Test Webhook</strong> above to capture the JSON schema.</p>
+            <p>3. Use a Switch action on <code>channel</code> to dispatch Teams, Outlook, or SMS automatically.</p>
+          </div>
+        </div>
+
+        <!-- Recent Background Delivery Log -->
+        <div class="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/50 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider">📜 Recent Background Delivery Log</span>
+            <button type="button" id="clear-delivery-log-btn" class="text-[11px] font-bold text-rose-600 hover:underline">Clear Log</button>
+          </div>
+          <div id="delivery-log-list" class="space-y-1.5 max-h-32 overflow-y-auto text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- Optional Gemini API Key -->
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-1.5">
+        <label for="setting-gemini-key" class="block text-xs font-extrabold text-slate-800 dark:text-slate-200">✨ Optional Gemini API Key (Stored Locally)</label>
+        <input type="password" id="setting-gemini-key" placeholder="Leave blank to use built-in Smart Local AI Engine" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+      </div>
+
+      <!-- Smart Reminders -->
+      <div class="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/60 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-extrabold">🔔 Browser Notifications</p>
             <p id="notif-permission-status" class="text-[11px] text-slate-500">Checking...</p>
           </div>
           <button type="button" id="request-notif-btn" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Enable</button>
         </div>
 
-        <label class="flex items-center justify-between cursor-pointer">
-          <span class="text-xs font-bold">Gentle Chime Sound</span>
+        <label class="flex items-center justify-between cursor-pointer text-xs font-bold">
+          <span>🎵 Gentle Chime Sound</span>
           <input type="checkbox" id="setting-sound" class="w-4 h-4 rounded text-indigo-600" />
         </label>
 
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-          <label class="flex items-center justify-between cursor-pointer">
-            <span class="text-xs font-bold">Daily Brain Dump Reminder</span>
-            <input type="checkbox" id="setting-dump-enabled" class="w-4 h-4 rounded text-indigo-600" />
-          </label>
-          <div class="flex flex-wrap items-center gap-2">
-            <input type="time" id="setting-dump-time" class="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
-            <button type="button" id="test-dump-notif-btn" class="px-3 py-1.5 rounded-xl bg-fuchsia-100 dark:bg-fuchsia-900/50 text-fuchsia-700 dark:text-fuchsia-300 text-xs font-bold">Test Dump Alert</button>
-            <button type="button" id="send-priority-digest-btn" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-bold">Priority Digest</button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-indigo-200/60 dark:border-indigo-900/50">
+          <div class="space-y-1.5">
+            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input type="checkbox" id="setting-dump-enabled" class="w-4 h-4 rounded text-indigo-600" />
+              <span>Daily Brain Dump Time</span>
+            </label>
+            <input type="time" id="setting-dump-time" class="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input type="checkbox" id="setting-review-enabled" class="w-4 h-4 rounded text-indigo-600" />
+              <span>Evening Review Time</span>
+            </label>
+            <input type="time" id="setting-review-time" class="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-          <label class="flex items-center justify-between cursor-pointer">
-            <span class="text-xs font-bold">Evening Daily Review Reminder</span>
-            <input type="checkbox" id="setting-review-enabled" class="w-4 h-4 rounded text-indigo-600" />
-          </label>
-          <input type="time" id="setting-review-time" class="px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" id="test-dump-notif-btn" class="px-3 py-1.5 rounded-xl bg-fuchsia-100 dark:bg-fuchsia-900/50 text-fuchsia-700 dark:text-fuchsia-300 text-xs font-bold">Test Dump Alert</button>
+          <button type="button" id="send-priority-digest-btn" class="px-3 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-bold">Today's Priority Digest</button>
         </div>
       </div>
 
-      <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+      <div class="flex justify-end">
         <button type="button" id="done-settings-btn" class="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-extrabold">Save &amp; Close</button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================== -->
-<!-- ... existing code ... -->
+  <!-- MODAL 4: END-OF-DAY REVIEW & ROLLOVER -->
+  <div id="review-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">🌙 Daily Review &amp; Rollover</h2>
+        <button type="button" id="close-review-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60">
+          <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Win Rate</p>
+          <p id="rev-win-rate" class="text-xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">0%</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/60">
+          <p class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">Completed</p>
+          <p id="rev-completed" class="text-xl font-extrabold text-indigo-700 dark:text-indigo-300 mt-0.5">0</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-fuchsia-50 dark:bg-fuchsia-950/40 border border-fuchsia-200 dark:border-fuchsia-900/60">
+          <p class="text-[11px] font-bold text-fuchsia-700 dark:text-fuchsia-300">Focus Mins</p>
+          <p id="rev-focus-mins" class="text-xl font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mt-0.5">0m</p>
+        </div>
+      </div>
+
+      <p id="rev-summary-text" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+
+      <div class="flex flex-col gap-2 pt-1">
+        <button type="button" id="rollover-btn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs font-extrabold shadow-sm">
+          ⏩ Roll Over Unfinished Tasks to Tomorrow
+        </button>
+        <button type="button" id="done-review-btn" class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: EXCEL EXPORT -->
+  <div id="export-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">📊 Export Tasks to Excel</h2>
+        <button type="button" id="close-export-modal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <button type="button" data-range="today" class="export-range-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Today</button>
+        <button type="button" data-range="7days" class="export-range-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Last 7d</button>
+        <button type="button" data-range="month" class="export-range-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">This Month</button>
+        <button type="button" data-range="all" class="export-range-btn px-2 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">All Tasks</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label for="export-from" class="block text-xs font-bold mb-1">From Date</label>
+          <input type="date" id="export-from" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+        </div>
+        <div>
+          <label for="export-to" class="block text-xs font-bold mb-1">To Date</label>
+          <input type="date" id="export-to" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+        <span id="export-match-count">0 tasks</span> ready to download as .xlsx
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" id="cancel-export-modal" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+        <button type="button" id="download-excel-btn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">Download .xlsx</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-bold shadow-2xl">
+    <span id="toast-text">Saved</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
       // ==========================================
-      // Constants
+      // Constants & Storage Keys
       // ==========================================
       const STORAGE_KEYS = {
-        tasks: 'focusflow_v4_tasks',
-        contacts: 'focusflow_v4_contacts',
-        settings: 'focusflow_v4_settings',
-        theme: 'focusflow_v4_theme',
-        deliveryLog: 'focusflow_v4_delivery_log',
+        tasks: 'focusflow_ai_v5_tasks',
+        contacts: 'focusflow_ai_v5_contacts',
+        settings: 'focusflow_ai_v5_settings',
+        logs: 'focusflow_ai_v5_logs',
+        theme: 'focusflow_ai_v5_theme',
       };
 
       const TIERS = {
-// ... existing code ... -->
+        q1: {
+          rank: 1,
+          label: 'Do First',
+          full: 'Q1 · Do First (Urgent & Important)',
+          desc: 'Handle immediately — critical deadlines & high impact.',
+          strip: 'bg-rose-500',
+          badge: 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+          banner: 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-800',
+        },
+        q2: {
+          rank: 2,
+          label: 'Schedule',
+          full: 'Q2 · Schedule (Not Urgent & Important)',
+          desc: 'High-value growth & strategy — block focused time.',
+          strip: 'bg-indigo-500',
+          badge: 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+          banner: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800',
+        },
+        q3: {
+          rank: 3,
+          label: 'Delegate',
+          full: 'Q3 · Delegate (Urgent & Not Important)',
+          desc: 'Time-sensitive routine work — hand off cleanly.',
+          strip: 'bg-amber-500',
+          badge: 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+          banner: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800',
+        },
+        q4: {
+          rank: 4,
+          label: 'Later',
+          full: 'Q4 · Later (Not Urgent & Not Important)',
+          desc: 'Low priority — tackle only when higher tiers are clear.',
+          strip: 'bg-emerald-500',
+          badge: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+          banner: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
+        },
+      };
+
+      const GAS_SCRIPT_LINES = [
+        'function doPost(e) {',
+        '  var SECRET_TOKEN = ""; // Optional: match Secret Token in FocusFlow AI',
+        '  var TWILIO_SID = "";   // Optional: Twilio Account SID for auto SMS/WhatsApp',
+        '  var TWILIO_TOKEN = ""; // Optional: Twilio Auth Token',
+        '  var TWILIO_FROM = "";  // Optional: e.g. "whatsapp:+14155238886" or "+1234567890"',
+        '',
+        '  var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";',
+        '  var data = JSON.parse(raw);',
+        '  if (SECRET_TOKEN && data.secret !== SECRET_TOKEN) {',
+        '    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Invalid secret" }))',
+        '      .setMimeType(ContentService.MimeType.JSON);',
+        '  }',
+        '',
+        '  // 1. Log every delegation to Google Sheet',
+        '  var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create("FocusFlow AI Delegations");',
+        '  var sheet = ss.getSheetByName("Delegations") || ss.insertSheet("Delegations");',
+        '  if (sheet.getLastRow() === 0) {',
+        '    sheet.appendRow(["Timestamp", "Event", "Channel", "Assignee", "Phone", "Email", "Task", "Subtask", "Due", "Priority", "Message"]);',
+        '  }',
+        '  sheet.appendRow([new Date(), data.event, data.channel, data.assignee, data.phone, data.email, data.taskTitle, data.subtaskTitle, data.dueDate, data.priority, data.message]);',
+        '',
+        '  // 2. Send HTML Email automatically if email is provided',
+        '  if (data.email && (data.channel === "email" || !TWILIO_SID)) {',
+        '    var subject = "Action Item: " + (data.subtaskTitle || data.taskTitle);',
+        '    var htmlBody = "<p>Hi <strong>" + (data.assignee || "Team") + "</strong>,</p>" +',
+        '      "<p>" + String(data.message || "").replace(/\\n/g, "<br>") + "</p>" +',
+        '      "<p style=\'color:#64748b;font-size:12px;\'>Priority: " + data.priority + " | Due: " + (data.dueDate || "ASAP") + "</p>";',
+        '    MailApp.sendEmail({ to: data.email, subject: subject, htmlBody: htmlBody });',
+        '  }',
+        '',
+        '  // 3. Optional Twilio WhatsApp / SMS auto-dispatch',
+        '  if (TWILIO_SID && TWILIO_TOKEN && TWILIO_FROM && data.phone) {',
+        '    var toNum = data.channel === "whatsapp" ? "whatsapp:" + data.phone : data.phone;',
+        '    UrlFetchApp.fetch("https://api.twilio.com/2010-04-01/Accounts/" + TWILIO_SID + "/Messages.json", {',
+        '      method: "post",',
+        '      headers: { Authorization: "Basic " + Utilities.base64Encode(TWILIO_SID + ":" + TWILIO_TOKEN) },',
+        '      payload: { To: toNum, From: TWILIO_FROM, Body: data.message }',
+        '    });',
+        '  }',
+        '',
+        '  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);',
+        '}',
+      ];
+
+      // ==========================================
+      // State
+      // ==========================================
+      let tasks = [];
+      let contacts = [];
+      let deliveryLogs = [];
       let expandedTaskIds = new Set();
       let builderSubtasks = [];
       let pendingAiDrafts = [];
       let dispatchQueue = [];
-      let deliveryLogs = [];
+      let activeFilter = 'all';
+      let searchQuery = '';
+      let toastTimer = null;
+      let firedReminders = new Set();
 
       let settings = {
         soundEnabled: true,
@@ -355,117 +731,373 @@
         reviewNotifEnabled: true,
         reviewNotifTime: '20:30',
         lastReviewNotifDate: '',
+        webhookEnabled: false,
         webhookUrl: '',
         webhookSecret: '',
+        geminiApiKey: '',
       };
 
-      let activeFilter = 'all';
-// ... existing code ... -->
-        copyToClipboard(message);
-        return true;
+      // Pomodoro State
+      let pomo = {
+        taskId: null,
+        label: 'Focus Session',
+        mode: 'focus',
+        secondsLeft: 25 * 60,
+        running: false,
+        intervalId: null,
+      };
+
+      // ==========================================
+      // Utilities
+      // ==========================================
+      function generateId(prefix) {
+        return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function toISODate(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function getTodayISO() {
+        return toISODate(new Date());
+      }
+
+      function addDaysISO(offset, baseISO) {
+        const d = baseISO ? new Date(baseISO + 'T00:00:00') : new Date();
+        d.setDate(d.getDate() + offset);
+        return toISODate(d);
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+      }
+
+      function getTierKey(urgent, important) {
+        if (urgent && important) return 'q1';
+        if (!urgent && important) return 'q2';
+        if (urgent && !important) return 'q3';
+        return 'q4';
+      }
+
+      function isDueUrgent(dueDateStr) {
+        if (!dueDateStr) return false;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const due = new Date(dueDateStr + 'T00:00:00');
+        return (due.getTime() - today.getTime()) / (1000 * 60 * 60) <= 48;
+      }
+
+      function getDueStatus(dueDateStr) {
+        if (!dueDateStr) return 'none';
+        const today = getTodayISO();
+        if (dueDateStr < today) return 'overdue';
+        if (dueDateStr === today) return 'today';
+        return 'upcoming';
+      }
+
+      function formatFriendlyDate(dueDateStr) {
+        if (!dueDateStr) return '';
+        if (dueDateStr === getTodayISO()) return 'Today';
+        if (dueDateStr === addDaysISO(1)) return 'Tomorrow';
+        const d = new Date(dueDateStr + 'T00:00:00');
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       }
 
       function formatNowTimestamp() {
-        return new Date().toLocaleString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
+        return new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       }
 
-      function saveDeliveryLogs() {
+      function cleanPhoneForWhatsApp(raw) {
+        let digits = String(raw || '').replace(/[^\d]/g, '').replace(/^0+/, '');
+        if (digits.length === 10) digits = '91' + digits;
+        return digits;
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
         try {
-          localStorage.setItem(STORAGE_KEYS.deliveryLog, JSON.stringify(deliveryLogs.slice(0, 50)));
+          document.execCommand('copy');
+          showToast('📋 Copied to clipboard');
+        } catch (e) {
+          showToast('Copy failed');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function playChime() {
+        if (!settings.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.16);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.45);
         } catch (e) {}
       }
 
-      function appendDeliveryLog(entry) {
-        deliveryLogs.unshift({
-          id: generateId('log'),
-          timestamp: formatNowTimestamp(),
-          ...entry,
-        });
-        if (deliveryLogs.length > 50) deliveryLogs.length = 50;
-        saveDeliveryLogs();
-        renderDeliveryLog();
+      function showAlertBanner(message, actionLabel, onAction) {
+        const banner = document.getElementById('alert-banner');
+        document.getElementById('alert-banner-text').textContent = message;
+        const btn = document.getElementById('alert-banner-action');
+        btn.textContent = actionLabel || 'OK';
+        btn.onclick = () => {
+          banner.classList.add('hidden');
+          if (typeof onAction === 'function') onAction();
+        };
+        banner.classList.remove('hidden');
       }
 
-      function renderDeliveryLog() {
-        const listEl = document.getElementById('delivery-log-list');
-        if (!listEl) return;
-        if (deliveryLogs.length === 0) {
-          listEl.innerHTML = `<p class="text-slate-400 italic py-2">No background webhook deliveries recorded yet.</p>`;
-          return;
-        }
-        listEl.innerHTML = deliveryLogs
-          .map(
-            (log) => `
-          <div class="p-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-bold text-slate-800 dark:text-slate-200 truncate">
-                ${escapeHtml(log.assignee)} · <span class="font-medium">${escapeHtml(log.subtaskTitle || log.taskTitle)}</span>
-              </p>
-              <p class="text-[10px] text-slate-500 truncate">${escapeHtml(log.timestamp)} · ${escapeHtml((log.channel || 'whatsapp').toUpperCase())} · ${escapeHtml(log.phone || log.email || '—')}</p>
-            </div>
-            <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold ${
-              log.ok
-                ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
-                : 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
-            }">
-              ${log.ok ? 'Auto-Sent ✓' : 'Failed ✗'}
-            </span>
-          </div>
-        `
-          )
-          .join('');
-      }
-
-      function updateAutoSendHeaderUI() {
-        const isActive = Boolean((settings.webhookUrl || '').trim());
-        const btn = document.getElementById('header-autosend-btn');
-        const dot = document.getElementById('header-autosend-dot');
-        const label = document.getElementById('header-autosend-label');
-        const wizPill = document.getElementById('wizard-status-pill');
-
-        if (isActive) {
-          if (btn) {
-            btn.className =
-              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-extrabold transition-all shadow-xs bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 hover:brightness-95';
-          }
-          if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
-          if (label) label.textContent = '⚡ Zero-Click: ON';
-          if (wizPill) {
-            wizPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300';
-            wizPill.textContent = '⚡ Zero-Click Active';
-          }
-        } else {
-          if (btn) {
-            btn.className =
-              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-extrabold transition-all shadow-xs bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:brightness-95';
-          }
-          if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-          if (label) label.textContent = '⚡ Auto-Send: OFF';
-          if (wizPill) {
-            wizPill.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300';
-            wizPill.textContent = 'Inactive (Manual Mode)';
-          }
+      function sendBrowserNotification(title, body) {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification(title, { body });
+          } catch (e) {}
         }
       }
 
-      // Smart CORS-safe silent background dispatcher (Google Apps Script vs standard REST JSON)
-      async function sendZeroClickWebhook(payloadObj, { recordLog = true } = {}) {
+      function isZeroClickActive() {
+        return Boolean(settings.webhookEnabled && (settings.webhookUrl || '').trim());
+      }
+
+      // ==========================================
+      // Sample Data & Persistence
+      // ==========================================
+      function getSampleContacts() {
+        return [
+          { id: generateId('c'), name: 'Rohan Sharma', phone: '9876543210', email: 'rohan@company.com', role: 'Finance' },
+          { id: generateId('c'), name: 'Priya Verma', phone: '9811223344', email: 'priya@company.com', role: 'Design Lead' },
+          { id: generateId('c'), name: 'Amit Patel', phone: '9900112233', email: 'amit@company.com', role: 'Operations' },
+        ];
+      }
+
+      function getSampleTasks() {
+        const today = getTodayISO();
+        return [
+          {
+            id: generateId('t'),
+            title: 'Organize Annual Client Product Launch',
+            notes: 'Coordinate design, catering, and final deck before Friday.',
+            dueDate: addDaysISO(1),
+            dueTime: '17:00',
+            urgent: true,
+            important: true,
+            category: 'Work',
+            effort: 'Deep 1h+',
+            recurrence: 'none',
+            streak: 0,
+            focusMinutes: 25,
+            assignee: '',
+            assigneePhone: '',
+            assigneeEmail: '',
+            channel: 'whatsapp',
+            delegationStatus: '',
+            delegatedAt: '',
+            delegateMsg: '',
+            completed: false,
+            createdAt: today,
+            subtasks: [
+              {
+                id: generateId('sub'),
+                title: 'Finalize launch banners & social creatives',
+                completed: false,
+                assignee: 'Priya Verma',
+                assigneePhone: '9811223344',
+                assigneeEmail: 'priya@company.com',
+                channel: 'whatsapp',
+                delegationStatus: 'pending',
+                delegatedAt: '',
+              },
+              {
+                id: generateId('sub'),
+                title: 'Confirm AV equipment & catering vendor',
+                completed: false,
+                assignee: 'Amit Patel',
+                assigneePhone: '9900112233',
+                assigneeEmail: 'amit@company.com',
+                channel: 'sms',
+                delegationStatus: 'pending',
+                delegatedAt: '',
+              },
+              {
+                id: generateId('sub'),
+                title: 'Rehearse keynote demo script',
+                completed: true,
+                assignee: '',
+                assigneePhone: '',
+                assigneeEmail: '',
+                channel: 'whatsapp',
+                delegationStatus: '',
+                delegatedAt: '',
+              },
+            ],
+          },
+          {
+            id: generateId('t'),
+            title: 'Review Q4 budget & approve vendor invoices',
+            notes: 'Verify tax deductions before releasing payment.',
+            dueDate: today,
+            dueTime: '14:00',
+            urgent: true,
+            important: true,
+            category: 'Finance',
+            effort: 'Medium 30m',
+            recurrence: 'monthly',
+            streak: 3,
+            focusMinutes: 0,
+            assignee: 'Rohan Sharma',
+            assigneePhone: '9876543210',
+            assigneeEmail: 'rohan@company.com',
+            channel: 'whatsapp',
+            delegationStatus: 'pending',
+            delegatedAt: '',
+            delegateMsg: '',
+            completed: false,
+            createdAt: today,
+            subtasks: [],
+          },
+          {
+            id: generateId('t'),
+            title: '30-minute deep reading & skill study',
+            notes: 'Keep daily learning habit alive.',
+            dueDate: addDaysISO(3),
+            dueTime: '20:00',
+            urgent: false,
+            important: true,
+            category: 'Study',
+            effort: 'Medium 30m',
+            recurrence: 'daily',
+            streak: 5,
+            focusMinutes: 30,
+            assignee: '',
+            assigneePhone: '',
+            assigneeEmail: '',
+            channel: 'whatsapp',
+            delegationStatus: '',
+            delegatedAt: '',
+            delegateMsg: '',
+            completed: false,
+            createdAt: today,
+            subtasks: [],
+          },
+        ];
+      }
+
+      function loadState() {
+        try {
+          const tRaw = localStorage.getItem(STORAGE_KEYS.tasks);
+          if (tRaw) {
+            tasks = JSON.parse(tRaw);
+          } else {
+            tasks = getSampleTasks();
+            expandedTaskIds.add(tasks[0].id);
+            saveTasks();
+          }
+
+          const cRaw = localStorage.getItem(STORAGE_KEYS.contacts);
+          if (cRaw) {
+            contacts = JSON.parse(cRaw);
+          } else {
+            contacts = getSampleContacts();
+            saveContacts();
+          }
+
+          const sRaw = localStorage.getItem(STORAGE_KEYS.settings);
+          if (sRaw) settings = { ...settings, ...JSON.parse(sRaw) };
+
+          const lRaw = localStorage.getItem(STORAGE_KEYS.logs);
+          if (lRaw) deliveryLogs = JSON.parse(lRaw);
+
+          if (localStorage.getItem(STORAGE_KEYS.theme) === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {
+          tasks = getSampleTasks();
+          contacts = getSampleContacts();
+        }
+      }
+
+      function saveTasks() {
+        try { localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks)); } catch (e) {}
+      }
+      function saveContacts() {
+        try { localStorage.setItem(STORAGE_KEYS.contacts, JSON.stringify(contacts)); } catch (e) {}
+      }
+      function saveSettings() {
+        try { localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings)); } catch (e) {}
+      }
+      function saveLogs() {
+        try { localStorage.setItem(STORAGE_KEYS.logs, JSON.stringify(deliveryLogs.slice(0, 50))); } catch (e) {}
+      }
+
+      // ==========================================
+      // Delegation Messaging & Zero-Click Webhook
+      // ==========================================
+      function buildDelegationMessage({ assignee, taskTitle, subtaskTitle, tierLabel, dueDate, dueTime, notes, isNudge }) {
+        const name = assignee || 'Team';
+        const target = subtaskTitle ? `"${subtaskTitle}" (under "${taskTitle}")` : `"${taskTitle}"`;
+        const dueStr = dueDate ? formatFriendlyDate(dueDate) + (dueTime ? ' by ' + dueTime : '') : 'as soon as convenient';
+        if (isNudge) {
+          return `Hi ${name}, quick friendly follow-up on ${target} (target: ${dueStr}). Please let me know if you need any support. Thanks!`;
+        }
+        let msg = `Hi ${name}, could you please take ownership of ${target}?\n• Priority: ${tierLabel || 'Delegate'}\n• Target Due: ${dueStr}`;
+        if (notes) msg += `\n• Details: ${notes}`;
+        msg += `\nPlease share a quick update once done. Thanks!`;
+        return msg;
+      }
+
+      function dispatchManualMessage(channel, { phone, email, subjectTitle, message }) {
+        if (channel === 'whatsapp') {
+          const clean = cleanPhoneForWhatsApp(phone);
+          const url = clean
+            ? 'https://wa.me/' + clean + '?text=' + encodeURIComponent(message)
+            : 'https://wa.me/?text=' + encodeURIComponent(message);
+          window.open(url, '_blank');
+        } else if (channel === 'sms') {
+          copyToClipboard(message);
+          const clean = String(phone || '').replace(/[^\d+]/g, '');
+          window.location.href = 'sms:' + clean + '?body=' + encodeURIComponent(message);
+        } else if (channel === 'email') {
+          const subj = encodeURIComponent('Action Item: ' + (subjectTitle || 'Task Delegation'));
+          window.location.href = 'mailto:' + encodeURIComponent(email || '') + '?subject=' + subj + '&body=' + encodeURIComponent(message);
+        }
+      }
+
+      async function sendZeroClickWebhook(payloadObj) {
         const rawUrl = (settings.webhookUrl || '').trim();
-        if (!rawUrl) return { ok: false, reason: 'No Webhook URL' };
+        if (!rawUrl) return { ok: false, error: 'No Webhook URL' };
 
         const secret = (settings.webhookSecret || '').trim();
         let targetUrl = rawUrl;
         if (secret) {
-          const sep = targetUrl.includes('?') ? '&' : '?';
-          targetUrl = `${targetUrl}${sep}key=${encodeURIComponent(secret)}`;
+          targetUrl += (targetUrl.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(secret);
         }
 
-        const fullPayload = {
+        const bodyObj = {
           event: payloadObj.event || 'delegation_dispatched',
           secret,
           channel: payloadObj.channel || 'whatsapp',
@@ -486,183 +1118,502 @@
           const res = await fetch(targetUrl, {
             method: 'POST',
             redirect: 'follow',
-            headers: {
-              'Content-Type': isAppsScript ? 'text/plain;charset=utf-8' : 'application/json',
-            },
-            body: JSON.stringify(fullPayload),
+            headers: { 'Content-Type': isAppsScript ? 'text/plain;charset=utf-8' : 'application/json' },
+            body: JSON.stringify(bodyObj),
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          if (recordLog) {
-            appendDeliveryLog({
-              ok: true,
-              assignee: fullPayload.assignee,
-              phone: fullPayload.phone,
-              email: fullPayload.email,
-              channel: fullPayload.channel,
-              taskTitle: fullPayload.taskTitle,
-              subtaskTitle: fullPayload.subtaskTitle,
-            });
-          }
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          deliveryLogs.unshift({
+            id: generateId('log'),
+            ok: true,
+            timestamp: formatNowTimestamp(),
+            assignee: bodyObj.assignee,
+            channel: bodyObj.channel,
+            phone: bodyObj.phone,
+            email: bodyObj.email,
+            title: bodyObj.subtaskTitle || bodyObj.taskTitle,
+          });
+          saveLogs();
+          renderDeliveryLog();
           return { ok: true };
         } catch (err) {
-          if (recordLog) {
-            appendDeliveryLog({
-              ok: false,
-              assignee: fullPayload.assignee,
-              phone: fullPayload.phone,
-              email: fullPayload.email,
-              channel: fullPayload.channel,
-              taskTitle: fullPayload.taskTitle,
-              subtaskTitle: fullPayload.subtaskTitle,
-            });
-          }
+          deliveryLogs.unshift({
+            id: generateId('log'),
+            ok: false,
+            timestamp: formatNowTimestamp(),
+            assignee: bodyObj.assignee,
+            channel: bodyObj.channel,
+            phone: bodyObj.phone,
+            email: bodyObj.email,
+            title: bodyObj.subtaskTitle || bodyObj.taskTitle,
+          });
+          saveLogs();
+          renderDeliveryLog();
           return { ok: false, error: err.message };
         }
       }
 
       // ==========================================
-// ... existing code ...
-          const ss = localStorage.getItem(STORAGE_KEYS.settings);
-          if (ss) settings = { ...settings, ...JSON.parse(ss) };
+      // Gemini AI + Robust Local NLP Fallback
+      // ==========================================
+      async function callGeminiText(prompt, systemInstruction) {
+        const key = (settings.geminiApiKey || '').trim();
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=' + encodeURIComponent(key);
+        const payload = {
+          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+        };
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('API ' + res.status);
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Empty response');
+        return text.trim();
+      }
 
-          const sl = localStorage.getItem(STORAGE_KEYS.deliveryLog);
-          if (sl) deliveryLogs = JSON.parse(sl);
+      function localParseBrainDump(rawText) {
+        const chunks = rawText
+          .split(/\n|;|(?:\band then\b)/i)
+          .map((s) => s.replace(/^[-•*\d.)\s]+/, '').trim())
+          .filter((s) => s.length > 2);
 
-          if (localStorage.getItem(STORAGE_KEYS.theme) === 'dark') {
-            document.documentElement.classList.add('dark');
-          }
-// ... existing code ...
-        // Subtask 1-Click Send / Nudge (Zero-Click if configured, otherwise manual deep link)
-        container.querySelectorAll('.sub-send-btn').forEach((btn) => {
-          btn.addEventListener('click', async (e) => {
-            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
-            const sub = (task?.subtasks || []).find((s) => s.id === e.target.closest('[data-sub-id]').dataset.subId);
-            if (!task || !sub) return;
-            const isNudge = sub.delegationStatus === 'sent' || sub.delegationStatus === 'auto_sent';
-            const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
-            const msg = buildDelegationMessage({
-              assignee: sub.assignee,
-              taskTitle: task.title,
-              subtaskTitle: sub.title,
-              tierLabel,
-              dueDate: task.dueDate,
-              dueTime: task.dueTime,
-              isNudge,
-            });
+        const today = getTodayISO();
+        const tomorrow = addDaysISO(1);
 
-            if ((settings.webhookUrl || '').trim()) {
-              const res = await sendZeroClickWebhook({
-                event: isNudge ? 'subtask_nudge' : 'subtask_delegation',
-                channel: sub.channel || 'whatsapp',
-                assignee: sub.assignee,
-                phone: sub.assigneePhone,
-                email: sub.assigneeEmail,
-                taskTitle: task.title,
-                subtaskTitle: sub.title,
-                dueDate: task.dueDate,
-                priority: tierLabel,
-                message: msg,
-              });
-              if (res.ok) {
-                sub.delegationStatus = 'auto_sent';
-                sub.delegatedAt = formatNowTimestamp();
-                showToast(`⚡ Auto-sent in background to ${sub.assignee}!`);
-              } else {
-                sub.delegationStatus = 'failed';
-                showToast(`⚠️ Webhook failed for ${sub.assignee} — click Retry or Copy`);
+        return chunks.map((line) => {
+          const lower = line.toLowerCase();
+          let dueDate = '';
+          if (/\btoday\b|\btonight\b|\basap\b|\bnow\b/.test(lower)) dueDate = today;
+          else if (/\btomorrow\b/.test(lower)) dueDate = tomorrow;
+          else if (/\bnext week\b/.test(lower)) dueDate = addDaysISO(7);
+          else {
+            const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+            const nowDay = new Date().getDay();
+            days.forEach((dName, idx) => {
+              if (lower.includes(dName)) {
+                let diff = idx - nowDay;
+                if (diff <= 0) diff += 7;
+                dueDate = addDaysISO(diff);
               }
-            } else {
-              dispatchMessage(sub.channel || 'whatsapp', {
-                phone: sub.assigneePhone,
-                email: sub.assigneeEmail,
-                subjectTitle: `${task.title}: ${sub.title}`,
-                message: msg,
-              });
-              sub.delegationStatus = 'sent';
-              showToast(isNudge ? `🔔 Follow-up sent to ${sub.assignee}!` : `📤 Delegation message opened for ${sub.assignee}!`);
+            });
+          }
+
+          let matchedContact = null;
+          contacts.forEach((c) => {
+            const first = c.name.split(' ')[0].toLowerCase();
+            if (lower.includes(c.name.toLowerCase()) || (first.length > 2 && lower.includes(first))) {
+              matchedContact = c;
             }
-            saveTasks();
-            renderTasks();
+          });
+
+          const isDelegated = Boolean(matchedContact) || /\bask\b|\bdelegate\b|\bassign\b|\btell\b/.test(lower);
+          const urgent = Boolean(dueDate && isDueUrgent(dueDate)) || /\burgent\b|\basap\b|\bdeadline\b|\bbill\b|\bpay\b|\bsubmit\b/.test(lower);
+          const important = !isDelegated || /\bclient\b|\bproposal\b|\bbudget\b|\bstrategy\b|\bhealth\b|\bfitness\b|\bstudy\b|\bplan\b|\bbill\b/.test(lower);
+
+          const tier = getTierKey(urgent, important);
+          const reason = isDelegated
+            ? 'Detected delegation — ready to assign & message.'
+            : tier === 'q1'
+            ? 'Time-sensitive & high impact.'
+            : tier === 'q2'
+            ? 'Important long-term goal — schedule focused time.'
+            : 'Lower urgency — keep tracked cleanly.';
+
+          return {
+            title: line.charAt(0).toUpperCase() + line.slice(1),
+            dueDate: dueDate || (urgent ? today : addDaysISO(2)),
+            urgent,
+            important,
+            category: /\bbill\b|\binvoice\b|\bbudget\b|\bpay\b/.test(lower)
+              ? 'Finance'
+              : /\bfitness\b|\bgym\b|\bdoctor\b/.test(lower)
+              ? 'Health'
+              : /\bstudy\b|\bread\b|\bcourse\b/.test(lower)
+              ? 'Study'
+              : 'Work',
+            assignee: matchedContact ? matchedContact.name : '',
+            assigneePhone: matchedContact ? matchedContact.phone : '',
+            assigneeEmail: matchedContact ? matchedContact.email : '',
+            aiReason: reason,
+          };
+        });
+      }
+
+      async function organizeBrainDump() {
+        const raw = document.getElementById('brain-dump-input').value.trim();
+        if (!raw) {
+          showToast('Type or speak some thoughts first!');
+          return;
+        }
+        const btn = document.getElementById('organize-dump-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳ Organizing...</span>';
+
+        try {
+          const teamNames = contacts.map((c) => c.name).join(', ');
+          const sys = `You are an Eisenhower Matrix task organizer. Today is ${getTodayISO()}. Team contacts: [${teamNames}]. Return ONLY a valid JSON array of objects with keys: title (string), dueDate (YYYY-MM-DD or ""), urgent (boolean), important (boolean), category (Work|Personal|Finance|Health|Study|Errands), assignee (matched team name or ""), aiReason (short 6-word reason). No markdown fences.`;
+          const txt = await callGeminiText(raw, sys);
+          const cleaned = txt.replace(/```json|```/gi, '').trim();
+          const parsed = JSON.parse(cleaned);
+          if (!Array.isArray(parsed) || !parsed.length) throw new Error('Invalid array');
+          pendingAiDrafts = parsed.map((item) => {
+            const c = contacts.find((x) => x.name.toLowerCase() === String(item.assignee || '').toLowerCase());
+            return {
+              title: item.title || 'Untitled Task',
+              dueDate: item.dueDate || '',
+              urgent: Boolean(item.urgent),
+              important: item.important !== false,
+              category: item.category || 'Work',
+              assignee: c ? c.name : item.assignee || '',
+              assigneePhone: c ? c.phone : '',
+              assigneeEmail: c ? c.email : '',
+              aiReason: item.aiReason || 'Prioritized by Gemini AI',
+            };
+          });
+          showToast('✨ Organized with Gemini AI!');
+        } catch (err) {
+          pendingAiDrafts = localParseBrainDump(raw);
+          showToast('✨ Organized with Smart Local AI!');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = '<span>✨ Organize with AI Agent</span>';
+          renderAiDrafts();
+        }
+      }
+
+      function renderAiDrafts() {
+        const panel = document.getElementById('ai-drafts-panel');
+        const list = document.getElementById('ai-drafts-list');
+        if (!pendingAiDrafts.length) {
+          panel.classList.add('hidden');
+          return;
+        }
+        panel.classList.remove('hidden');
+        list.innerHTML = pendingAiDrafts
+          .map((d, idx) => {
+            const meta = TIERS[getTierKey(d.urgent, d.important)];
+            return `
+              <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border ${meta.badge}">${meta.label}</span>
+                    ${d.dueDate ? `<span class="text-[10px] font-bold text-slate-500">📅 ${formatFriendlyDate(d.dueDate)}</span>` : ''}
+                    ${d.assignee ? `<span class="text-[10px] font-bold text-amber-700 dark:text-amber-300">🤝 ${escapeHtml(d.assignee)}</span>` : ''}
+                  </div>
+                  <input type="text" data-draft-idx="${idx}" class="draft-title-input w-full mt-1 px-2 py-1 text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg" value="${escapeHtml(d.title)}" />
+                  <p class="text-[10px] text-indigo-600 dark:text-indigo-400 mt-0.5">✨ ${escapeHtml(d.aiReason)}</p>
+                </div>
+                <button type="button" data-remove-draft="${idx}" class="remove-draft-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs font-bold">✕</button>
+              </div>
+            `;
+          })
+          .join('');
+
+        list.querySelectorAll('.draft-title-input').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            pendingAiDrafts[Number(e.target.dataset.draftIdx)].title = e.target.value;
           });
         });
+        list.querySelectorAll('.remove-draft-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            pendingAiDrafts.splice(Number(e.target.dataset.removeDraft), 1);
+            renderAiDrafts();
+          });
+        });
+      }
 
-        // Subtask Retry Webhook Button
-        container.querySelectorAll('.sub-retry-btn').forEach((btn) => {
-          btn.addEventListener('click', async (e) => {
+      // ==========================================
+      // Sorting & Rendering Main Task List
+      // ==========================================
+      function getSortedTasks(list) {
+        return [...list].sort((a, b) => {
+          if (a.completed !== b.completed) return a.completed ? 1 : -1;
+          const rA = TIERS[getTierKey(a.urgent, a.important)].rank;
+          const rB = TIERS[getTierKey(b.urgent, b.important)].rank;
+          if (rA !== rB) return rA - rB;
+          const oA = getDueStatus(a.dueDate) === 'overdue' ? 0 : 1;
+          const oB = getDueStatus(b.dueDate) === 'overdue' ? 0 : 1;
+          if (oA !== oB) return oA - oB;
+          const dA = a.dueDate ? a.dueDate + 'T' + (a.dueTime || '23:59') : '9999-12-31T23:59';
+          const dB = b.dueDate ? b.dueDate + 'T' + (b.dueTime || '23:59') : '9999-12-31T23:59';
+          return dA.localeCompare(dB);
+        });
+      }
+
+      function updateStats() {
+        const active = tasks.filter((t) => !t.completed);
+        const q1 = active.filter((t) => getTierKey(t.urgent, t.important) === 'q1').length;
+        const q2 = active.filter((t) => getTierKey(t.urgent, t.important) === 'q2').length;
+        const del = active.filter((t) => Boolean(t.assignee) || (t.subtasks || []).some((s) => !s.completed && s.assignee)).length;
+        const doneCount = tasks.length - active.length;
+        const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+
+        document.getElementById('stat-q1').textContent = q1;
+        document.getElementById('stat-q2').textContent = q2;
+        document.getElementById('stat-del').textContent = del;
+        document.getElementById('stat-done').textContent = pct + '%';
+        document.getElementById('progress-label').textContent = doneCount + ' / ' + tasks.length + ' tasks';
+        document.getElementById('progress-bar').style.width = pct + '%';
+      }
+
+      function renderTasks() {
+        updateStats();
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = getSortedTasks(tasks).filter((task) => {
+          const tier = getTierKey(task.urgent, task.important);
+          if (activeFilter === 'completed' && !task.completed) return false;
+          if (activeFilter !== 'completed' && activeFilter !== 'all' && task.completed) return false;
+          if (activeFilter === 'overdue' && getDueStatus(task.dueDate) !== 'overdue') return false;
+          if (['q1', 'q2', 'q3', 'q4'].includes(activeFilter) && tier !== activeFilter) return false;
+          if (q) {
+            const subText = (task.subtasks || []).map((s) => s.title + ' ' + s.assignee).join(' ');
+            const hay = (task.title + ' ' + task.notes + ' ' + task.assignee + ' ' + task.category + ' ' + subText).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const container = document.getElementById('task-list');
+        if (!filtered.length) {
+          container.innerHTML = `
+            <div class="bg-white/80 dark:bg-slate-900/80 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+              <p class="text-sm font-bold text-slate-700 dark:text-slate-300">No tasks in this view</p>
+              <p class="text-xs text-slate-500 mt-1">Use Brain Dump or "+ Add Task" above to add and auto-prioritize tasks.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = filtered
+          .map((task) => {
+            const tierKey = getTierKey(task.urgent, task.important);
+            const meta = TIERS[tierKey];
+            const dueStatus = getDueStatus(task.dueDate);
+            const subs = task.subtasks || [];
+            const isExpanded = expandedTaskIds.has(task.id);
+
+            let dueChip = '';
+            if (task.dueDate) {
+              const tStr = task.dueTime ? ' · ' + task.dueTime : '';
+              if (!task.completed && dueStatus === 'overdue') {
+                dueChip = `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300">⏰ Overdue · ${formatFriendlyDate(task.dueDate)}${tStr}</span>`;
+              } else if (!task.completed && dueStatus === 'today') {
+                dueChip = `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300">📅 Today${tStr}</span>`;
+              } else {
+                dueChip = `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">📅 ${formatFriendlyDate(task.dueDate)}${tStr}</span>`;
+              }
+            }
+
+            // Whole-task delegation strip
+            let wholeDelHtml = '';
+            if (task.assignee) {
+              const chIcon = task.channel === 'sms' ? '📱 SMS' : task.channel === 'email' ? '📧 Email' : '💬 WhatsApp';
+              const isSent = task.delegationStatus === 'sent' || task.delegationStatus === 'auto_sent';
+              let stHtml = `<span class="text-amber-700 dark:text-amber-400 font-bold">Ready to Send</span>`;
+              if (task.delegationStatus === 'auto_sent') stHtml = `<span class="text-emerald-600 dark:text-emerald-400 font-extrabold">⚡ Auto-Sent ✓ ${escapeHtml(task.delegatedAt || '')}</span>`;
+              else if (task.delegationStatus === 'failed') stHtml = `<span class="text-rose-600 dark:text-rose-400 font-extrabold">⚠️ Webhook Failed</span>`;
+              else if (task.delegationStatus === 'sent') stHtml = `<span class="text-indigo-600 dark:text-indigo-400 font-bold">Sent • Waiting</span>`;
+
+              wholeDelHtml = `
+                <div class="mt-2.5 px-3 py-2 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-extrabold">🤝 ${escapeHtml(task.assignee)}</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 text-[10px] font-bold">${chIcon}</span>
+                    ${stHtml}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${task.delegationStatus === 'failed' ? `<button type="button" class="whole-retry-btn px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold">🔄 Retry</button>` : ''}
+                    <button type="button" class="whole-send-btn px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-extrabold">${isSent ? '🔔 Nudge' : '📤 Send'}</button>
+                    <button type="button" class="whole-copy-btn px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold">📋</button>
+                  </div>
+                </div>`;
+            }
+
+            // Subtasks section
+            let subtasksHtml = '';
+            if (subs.length > 0) {
+              const doneSubs = subs.filter((s) => s.completed).length;
+              const subPct = Math.round((doneSubs / subs.length) * 100);
+              const rows = subs
+                .map((s) => {
+                  const chLbl = s.channel === 'sms' ? '📱 SMS' : s.channel === 'email' ? '📧 Email' : '💬 WA';
+                  const sSent = s.delegationStatus === 'sent' || s.delegationStatus === 'auto_sent';
+                  let sBadge = '';
+                  if (s.assignee) {
+                    let sColor = 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300';
+                    let sTxt = 'Ready';
+                    if (s.delegationStatus === 'auto_sent') { sColor = 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'; sTxt = '⚡ Auto-Sent ✓'; }
+                    else if (s.delegationStatus === 'failed') { sColor = 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'; sTxt = '⚠️ Failed'; }
+                    else if (s.delegationStatus === 'sent') { sTxt = 'Sent'; }
+                    sBadge = `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${sColor}">🤝 ${escapeHtml(s.assignee)} · ${chLbl} · ${sTxt}</span>`;
+                  } else {
+                    sBadge = `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500">Myself</span>`;
+                  }
+                  return `
+                    <div data-sub-id="${s.id}" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <button type="button" class="sub-toggle-btn w-4 h-4 rounded border flex items-center justify-center shrink-0 ${s.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'}">
+                          ${s.completed ? '<span class="text-[10px]">✓</span>' : ''}
+                        </button>
+                        <div class="min-w-0 flex-1">
+                          <p class="text-xs font-semibold break-words ${s.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(s.title)}</p>
+                          <div class="mt-0.5">${sBadge}</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        ${s.assignee && !s.completed ? `${s.delegationStatus === 'failed' ? '<button type="button" class="sub-retry-btn px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">🔄</button>' : ''}<button type="button" class="sub-send-btn px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">${sSent ? '🔔 Nudge' : '📤 Send'}</button>` : ''}
+                        <button type="button" class="sub-pomo-btn px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold" title="Focus">▶</button>
+                      </div>
+                    </div>`;
+                })
+                .join('');
+
+              subtasksHtml = `
+                <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                  <button type="button" class="toggle-subs-btn w-full flex items-center justify-between text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                    <span>📋 Subtasks (${doneSubs}/${subs.length}) · ${subPct}%</span>
+                    <span>${isExpanded ? '▲ Hide' : '▼ Show'}</span>
+                  </button>
+                  <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                    <div class="h-full bg-indigo-500 rounded-full" style="width:${subPct}%"></div>
+                  </div>
+                  <div class="${isExpanded ? 'mt-2.5 space-y-2' : 'hidden'}">${rows}</div>
+                </div>`;
+            }
+
+            return `
+              <article data-task-id="${task.id}" class="relative overflow-hidden bg-white/90 dark:bg-slate-900/90 backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-slate-800 p-4 pl-5 shadow-sm transition-all ${task.completed ? 'opacity-65' : ''}">
+                <div class="absolute left-0 top-0 bottom-0 w-1.5 ${meta.strip}"></div>
+                <div class="flex items-start gap-3">
+                  <button type="button" class="task-toggle-btn mt-0.5 w-5 h-5 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${task.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500'}">
+                    ${task.completed ? '<span class="text-xs font-bold">✓</span>' : ''}
+                  </button>
+
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold border ${meta.badge}">${meta.label}</span>
+                      ${dueChip}
+                      ${task.recurrence && task.recurrence !== 'none' ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-fuchsia-100 dark:bg-fuchsia-950/60 text-fuchsia-700 dark:text-fuchsia-300">🔁 ${task.recurrence} · 🔥${task.streak || 0}</span>` : ''}
+                      ${task.focusMinutes ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">⏱️ ${task.focusMinutes}m</span>` : ''}
+                    </div>
+
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-1.5 break-words ${task.completed ? 'line-through text-slate-400' : ''}">${escapeHtml(task.title)}</h3>
+                    ${task.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">${escapeHtml(task.notes)}</p>` : ''}
+
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(task.category)}</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(task.effort)}</span>
+                    </div>
+
+                    ${wholeDelHtml}
+                    ${subtasksHtml}
+                  </div>
+
+                  <div class="flex flex-col sm:flex-row items-center gap-1 shrink-0">
+                    <button type="button" class="task-pomo-btn p-2 rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 text-xs font-bold" title="Start Pomodoro">▶</button>
+                    <button type="button" class="task-edit-btn p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs" title="Edit">✏️</button>
+                    <button type="button" class="task-delete-btn p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs" title="Delete">🗑️</button>
+                  </div>
+                </div>
+              </article>`;
+          })
+          .join('');
+
+        bindTaskCardEvents(container);
+      }
+
+      function bindTaskCardEvents(container) {
+        container.querySelectorAll('.task-toggle-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
             const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
-            const sub = (task?.subtasks || []).find((s) => s.id === e.target.closest('[data-sub-id]').dataset.subId);
-            if (!task || !sub) return;
-            const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
-            const msg = buildDelegationMessage({
-              assignee: sub.assignee,
-              taskTitle: task.title,
-              subtaskTitle: sub.title,
-              tierLabel,
-              dueDate: task.dueDate,
-              dueTime: task.dueTime,
-            });
-            const res = await sendZeroClickWebhook({
-              event: 'subtask_delegation_retry',
-              channel: sub.channel || 'whatsapp',
-              assignee: sub.assignee,
-              phone: sub.assigneePhone,
-              email: sub.assigneeEmail,
-              taskTitle: task.title,
-              subtaskTitle: sub.title,
-              dueDate: task.dueDate,
-              priority: tierLabel,
-              message: msg,
-            });
-            if (res.ok) {
-              sub.delegationStatus = 'auto_sent';
-              sub.delegatedAt = formatNowTimestamp();
-              showToast(`⚡ Retry succeeded for ${sub.assignee}!`);
-            } else {
-              showToast(`⚠️ Webhook still unreachable for ${sub.assignee}`);
+            if (!task) return;
+            task.completed = !task.completed;
+            if (task.completed && task.recurrence && task.recurrence !== 'none') {
+              const nextDate = computeNextRecurrenceDate(task.dueDate || getTodayISO(), task.recurrence);
+              const nextTask = {
+                ...task,
+                id: generateId('t'),
+                dueDate: nextDate,
+                completed: false,
+                streak: (task.streak || 0) + 1,
+                createdAt: getTodayISO(),
+                subtasks: (task.subtasks || []).map((s) => ({ ...s, id: generateId('sub'), completed: false })),
+              };
+              tasks.unshift(nextTask);
+              showToast('🔥 Streak ' + nextTask.streak + '! Next occurrence scheduled for ' + formatFriendlyDate(nextDate));
             }
             saveTasks();
             renderTasks();
           });
         });
 
-        // Subtask Copy Message
-        container.querySelectorAll('.sub-copy-btn').forEach((btn) => {
+        container.querySelectorAll('.task-edit-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            if (task) openTaskModal(task);
+          });
+        });
+
+        container.querySelectorAll('.task-delete-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const id = e.target.closest('[data-task-id]').dataset.taskId;
+            tasks = tasks.filter((t) => t.id !== id);
+            saveTasks();
+            renderTasks();
+            showToast('Task deleted');
+          });
+        });
+
+        container.querySelectorAll('.task-pomo-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            if (task) openPomodoro(task.id, task.title);
+          });
+        });
+
+        container.querySelectorAll('.toggle-subs-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const id = e.target.closest('[data-task-id]').dataset.taskId;
+            if (expandedTaskIds.has(id)) expandedTaskIds.delete(id);
+            else expandedTaskIds.add(id);
+            renderTasks();
+          });
+        });
+
+        container.querySelectorAll('.sub-toggle-btn').forEach((btn) => {
           btn.addEventListener('click', (e) => {
             const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
             const sub = (task?.subtasks || []).find((s) => s.id === e.target.closest('[data-sub-id]').dataset.subId);
-            if (!task || !sub) return;
-            const msg = buildDelegationMessage({
-              assignee: sub.assignee,
-              taskTitle: task.title,
-              subtaskTitle: sub.title,
-              tierLabel: TIERS[getTierKey(task.urgent, task.important)].label,
-              dueDate: task.dueDate,
-              dueTime: task.dueTime,
-            });
-            copyToClipboard(msg);
+            if (sub) {
+              sub.completed = !sub.completed;
+              saveTasks();
+              renderTasks();
+            }
           });
         });
 
-        // Whole-Task Send / Nudge (Zero-Click if configured, otherwise manual deep link)
-        container.querySelectorAll('.whole-send-btn').forEach((btn) => {
+        container.querySelectorAll('.sub-pomo-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            const sub = (task?.subtasks || []).find((s) => s.id === e.target.closest('[data-sub-id]').dataset.subId);
+            if (task && sub) openPomodoro(task.id, sub.title);
+          });
+        });
+
+        container.querySelectorAll('.whole-send-btn, .whole-retry-btn').forEach((btn) => {
           btn.addEventListener('click', async (e) => {
             const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
             if (!task) return;
-            const isNudge = task.delegationStatus === 'sent' || task.delegationStatus === 'auto_sent';
+            const isRetry = btn.classList.contains('whole-retry-btn');
+            const isNudge = !isRetry && (task.delegationStatus === 'sent' || task.delegationStatus === 'auto_sent');
             const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
             const msg = isNudge
               ? buildDelegationMessage({ assignee: task.assignee, taskTitle: task.title, dueDate: task.dueDate, isNudge: true })
-              : task.delegateMsg ||
-                buildDelegationMessage({
-                  assignee: task.assignee,
-                  taskTitle: task.title,
-                  notes: task.notes,
-                  tierLabel,
-                  dueDate: task.dueDate,
-                  dueTime: task.dueTime,
-                });
+              : task.delegateMsg || buildDelegationMessage({ assignee: task.assignee, taskTitle: task.title, notes: task.notes, tierLabel, dueDate: task.dueDate, dueTime: task.dueTime });
 
-            if ((settings.webhookUrl || '').trim()) {
+            if (isZeroClickActive() || isRetry) {
               const res = await sendZeroClickWebhook({
                 event: isNudge ? 'task_nudge' : 'task_delegation',
                 channel: task.channel || 'whatsapp',
@@ -675,63 +1626,13 @@
                 priority: tierLabel,
                 message: msg,
               });
-              if (res.ok) {
-                task.delegationStatus = 'auto_sent';
-                task.delegatedAt = formatNowTimestamp();
-                showToast(`⚡ Auto-sent in background to ${task.assignee}!`);
-              } else {
-                task.delegationStatus = 'failed';
-                showToast(`⚠️ Webhook failed for ${task.assignee} — click Retry or Copy`);
-              }
+              task.delegationStatus = res.ok ? 'auto_sent' : 'failed';
+              if (res.ok) task.delegatedAt = formatNowTimestamp();
+              showToast(res.ok ? '⚡ Auto-sent to ' + task.assignee : '⚠️ Webhook failed — try Copy or manual');
             } else {
-              dispatchMessage(task.channel || 'whatsapp', {
-                phone: task.assigneePhone,
-                email: task.assigneeEmail,
-                subjectTitle: task.title,
-                message: msg,
-              });
+              dispatchManualMessage(task.channel || 'whatsapp', { phone: task.assigneePhone, email: task.assigneeEmail, subjectTitle: task.title, message: msg });
               task.delegationStatus = 'sent';
-              showToast(isNudge ? `🔔 Follow-up sent to ${task.assignee}!` : `📤 Delegation message opened for ${task.assignee}!`);
-            }
-            saveTasks();
-            renderTasks();
-          });
-        });
-
-        // Whole-Task Retry Webhook Button
-        container.querySelectorAll('.whole-retry-btn').forEach((btn) => {
-          btn.addEventListener('click', async (e) => {
-            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
-            if (!task) return;
-            const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
-            const msg =
-              task.delegateMsg ||
-              buildDelegationMessage({
-                assignee: task.assignee,
-                taskTitle: task.title,
-                notes: task.notes,
-                tierLabel,
-                dueDate: task.dueDate,
-                dueTime: task.dueTime,
-              });
-            const res = await sendZeroClickWebhook({
-              event: 'task_delegation_retry',
-              channel: task.channel || 'whatsapp',
-              assignee: task.assignee,
-              phone: task.assigneePhone,
-              email: task.assigneeEmail,
-              taskTitle: task.title,
-              subtaskTitle: '',
-              dueDate: task.dueDate,
-              priority: tierLabel,
-              message: msg,
-            });
-            if (res.ok) {
-              task.delegationStatus = 'auto_sent';
-              task.delegatedAt = formatNowTimestamp();
-              showToast(`⚡ Retry succeeded for ${task.assignee}!`);
-            } else {
-              showToast(`⚠️ Webhook still unreachable for ${task.assignee}`);
+              showToast('📤 Opened message for ' + task.assignee);
             }
             saveTasks();
             renderTasks();
@@ -742,23 +1643,554 @@
           btn.addEventListener('click', (e) => {
             const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
             if (!task) return;
-            const msg =
-              task.delegateMsg ||
-              buildDelegationMessage({
-                assignee: task.assignee,
-                taskTitle: task.title,
-                notes: task.notes,
-                tierLabel: TIERS[getTierKey(task.urgent, task.important)].label,
-                dueDate: task.dueDate,
-                dueTime: task.dueTime,
-              });
+            const msg = task.delegateMsg || buildDelegationMessage({ assignee: task.assignee, taskTitle: task.title, notes: task.notes, tierLabel: TIERS[getTierKey(task.urgent, task.important)].label, dueDate: task.dueDate, dueTime: task.dueTime });
             copyToClipboard(msg);
           });
         });
 
-        // Pomodoro Start on Task or Subtask
-<!-- ... existing code ... -->
-      // Save Task & Execute Zero-Click Background Dispatch or Build Manual Queue
+        container.querySelectorAll('.sub-send-btn, .sub-retry-btn').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            const task = tasks.find((t) => t.id === e.target.closest('[data-task-id]').dataset.taskId);
+            const sub = (task?.subtasks || []).find((s) => s.id === e.target.closest('[data-sub-id]').dataset.subId);
+            if (!task || !sub) return;
+            const isRetry = btn.classList.contains('sub-retry-btn');
+            const isNudge = !isRetry && (sub.delegationStatus === 'sent' || sub.delegationStatus === 'auto_sent');
+            const tierLabel = TIERS[getTierKey(task.urgent, task.important)].label;
+            const msg = buildDelegationMessage({ assignee: sub.assignee, taskTitle: task.title, subtaskTitle: sub.title, tierLabel, dueDate: task.dueDate, dueTime: task.dueTime, isNudge });
+
+            if (isZeroClickActive() || isRetry) {
+              const res = await sendZeroClickWebhook({
+                event: isNudge ? 'subtask_nudge' : 'subtask_delegation',
+                channel: sub.channel || 'whatsapp',
+                assignee: sub.assignee,
+                phone: sub.assigneePhone,
+                email: sub.assigneeEmail,
+                taskTitle: task.title,
+                subtaskTitle: sub.title,
+                dueDate: task.dueDate,
+                priority: tierLabel,
+                message: msg,
+              });
+              sub.delegationStatus = res.ok ? 'auto_sent' : 'failed';
+              if (res.ok) sub.delegatedAt = formatNowTimestamp();
+              showToast(res.ok ? '⚡ Auto-sent to ' + sub.assignee : '⚠️ Webhook failed for ' + sub.assignee);
+            } else {
+              dispatchManualMessage(sub.channel || 'whatsapp', { phone: sub.assigneePhone, email: sub.assigneeEmail, subjectTitle: sub.title, message: msg });
+              sub.delegationStatus = 'sent';
+              showToast('📤 Opened message for ' + sub.assignee);
+            }
+            saveTasks();
+            renderTasks();
+          });
+        });
+      }
+
+      function computeNextRecurrenceDate(baseISO, rec) {
+        const d = new Date(baseISO + 'T00:00:00');
+        if (rec === 'daily') d.setDate(d.getDate() + 1);
+        else if (rec === 'weekdays') {
+          d.setDate(d.getDate() + 1);
+          while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+        } else if (rec === 'weekly') d.setDate(d.getDate() + 7);
+        else if (rec === 'monthly') d.setMonth(d.getMonth() + 1);
+        return toISODate(d);
+      }
+
+      // ==========================================
+      // Task Modal & Subtask Builder
+      // ==========================================
+      function populateWholeAssigneeSelect() {
+        const sel = document.getElementById('form-whole-assignee-mode');
+        const current = sel.value;
+        sel.innerHTML =
+          '<option value="self">Myself (No Delegation)</option>' +
+          contacts.map((c) => `<option value="c:${c.id}">👤 ${escapeHtml(c.name)}</option>`).join('') +
+          '<option value="quick">+ Quick Mobile Number</option>';
+        if ([...sel.options].some((o) => o.value === current)) sel.value = current;
+      }
+
+      function updateFormPriorityBanner() {
+        const u = document.getElementById('form-urgent').checked;
+        const i = document.getElementById('form-important').checked;
+        const meta = TIERS[getTierKey(u, i)];
+        const banner = document.getElementById('form-priority-banner');
+        banner.className = 'p-3 rounded-2xl border flex items-center justify-between gap-2 ' + meta.banner;
+        document.getElementById('form-priority-title').textContent = meta.full;
+        document.getElementById('form-priority-desc').textContent = meta.desc;
+        document.getElementById('form-priority-rank').textContent = 'Rank #' + meta.rank;
+      }
+
+      function renderSubtaskBuilder() {
+        const list = document.getElementById('subtask-builder-list');
+        if (!builderSubtasks.length) {
+          list.innerHTML = '<p class="text-[11px] text-slate-400 italic">No subtasks yet. Click "+ Subtask" to break down and delegate parts.</p>';
+          return;
+        }
+        list.innerHTML = builderSubtasks
+          .map((s, idx) => {
+            const opts =
+              '<option value="self"' + (s.assignMode === 'self' ? ' selected' : '') + '>Myself</option>' +
+              contacts.map((c) => `<option value="c:${c.id}"${s.assignMode === 'c:' + c.id ? ' selected' : ''}>👤 ${escapeHtml(c.name)}</option>`).join('') +
+              '<option value="quick"' + (s.assignMode === 'quick' ? ' selected' : '') + '>+ Quick Mobile</option>';
+
+            return `
+              <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="flex items-center gap-2">
+                  <input type="text" data-si="${idx}" class="sb-title flex-1 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg" placeholder="Subtask title..." value="${escapeHtml(s.title)}" />
+                  <button type="button" data-si="${idx}" class="sb-del text-rose-500 px-1.5 text-xs font-bold">✕</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select data-si="${idx}" class="sb-mode px-2 py-1 text-[11px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">${opts}</select>
+                  ${
+                    s.assignMode !== 'self'
+                      ? `<select data-si="${idx}" class="sb-channel px-2 py-1 text-[11px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
+                          <option value="whatsapp"${s.channel === 'whatsapp' ? ' selected' : ''}>💬 WhatsApp</option>
+                          <option value="sms"${s.channel === 'sms' ? ' selected' : ''}>📱 SMS</option>
+                          <option value="email"${s.channel === 'email' ? ' selected' : ''}>📧 Email</option>
+                        </select>`
+                      : ''
+                  }
+                </div>
+                ${
+                  s.assignMode === 'quick'
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                        <input type="text" data-si="${idx}" class="sb-qname px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg" placeholder="Person Name" value="${escapeHtml(s.assignee)}" />
+                        <input type="tel" data-si="${idx}" class="sb-qphone px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg" placeholder="Mobile Number" value="${escapeHtml(s.assigneePhone)}" />
+                        <label class="sm:col-span-2 inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer">
+                          <input type="checkbox" data-si="${idx}" class="sb-qsave w-3.5 h-3.5 rounded text-indigo-600"${s.saveToTeam ? ' checked' : ''} />
+                          <span>Save to Team Contacts</span>
+                        </label>
+                      </div>`
+                    : ''
+                }
+              </div>`;
+          })
+          .join('');
+
+        list.querySelectorAll('.sb-title').forEach((el) => el.addEventListener('input', (e) => { builderSubtasks[+e.target.dataset.si].title = e.target.value; }));
+        list.querySelectorAll('.sb-del').forEach((el) => el.addEventListener('click', (e) => { builderSubtasks.splice(+e.target.dataset.si, 1); renderSubtaskBuilder(); }));
+        list.querySelectorAll('.sb-channel').forEach((el) => el.addEventListener('change', (e) => { builderSubtasks[+e.target.dataset.si].channel = e.target.value; }));
+        list.querySelectorAll('.sb-qname').forEach((el) => el.addEventListener('input', (e) => { builderSubtasks[+e.target.dataset.si].assignee = e.target.value; }));
+        list.querySelectorAll('.sb-qphone').forEach((el) => el.addEventListener('input', (e) => { builderSubtasks[+e.target.dataset.si].assigneePhone = e.target.value; }));
+        list.querySelectorAll('.sb-qsave').forEach((el) => el.addEventListener('change', (e) => { builderSubtasks[+e.target.dataset.si].saveToTeam = e.target.checked; }));
+        list.querySelectorAll('.sb-mode').forEach((el) => {
+          el.addEventListener('change', (e) => {
+            const idx = +e.target.dataset.si;
+            const val = e.target.value;
+            builderSubtasks[idx].assignMode = val;
+            if (val.startsWith('c:')) {
+              const c = contacts.find((x) => x.id === val.slice(2));
+              if (c) {
+                builderSubtasks[idx].assignee = c.name;
+                builderSubtasks[idx].assigneePhone = c.phone;
+                builderSubtasks[idx].assigneeEmail = c.email || '';
+              }
+            } else if (val === 'self') {
+              builderSubtasks[idx].assignee = '';
+              builderSubtasks[idx].assigneePhone = '';
+              builderSubtasks[idx].assigneeEmail = '';
+            }
+            renderSubtaskBuilder();
+          });
+        });
+      }
+
+      function openTaskModal(task) {
+        populateWholeAssigneeSelect();
+        document.getElementById('task-modal-title').textContent = task ? 'Edit Smart Task' : 'Add Smart Task';
+        document.getElementById('form-task-id').value = task ? task.id : '';
+        document.getElementById('form-title').value = task ? task.title : '';
+        document.getElementById('form-notes').value = task ? task.notes || '' : '';
+        document.getElementById('form-due-date').value = task ? task.dueDate || '' : getTodayISO();
+        document.getElementById('form-due-time').value = task ? task.dueTime || '' : '';
+        document.getElementById('form-urgent').checked = task ? Boolean(task.urgent) : true;
+        document.getElementById('form-important').checked = task ? Boolean(task.important) : true;
+        document.getElementById('form-category').value = task ? task.category || 'Work' : 'Work';
+        document.getElementById('form-effort').value = task ? task.effort || 'Medium 30m' : 'Medium 30m';
+        document.getElementById('form-recurrence').value = task ? task.recurrence || 'none' : 'none';
+
+        const wholeSel = document.getElementById('form-whole-assignee-mode');
+        const wholeBox = document.getElementById('whole-delegate-fields');
+        if (task && task.assignee) {
+          const match = contacts.find((c) => c.name === task.assignee);
+          wholeSel.value = match ? 'c:' + match.id : 'quick';
+          wholeBox.classList.remove('hidden');
+          document.getElementById('form-whole-name').value = task.assignee;
+          document.getElementById('form-whole-phone').value = task.assigneePhone || '';
+          document.getElementById('form-whole-email').value = task.assigneeEmail || '';
+          document.getElementById('form-whole-channel').value = task.channel || 'whatsapp';
+          document.getElementById('form-whole-msg').value = task.delegateMsg || '';
+        } else {
+          wholeSel.value = 'self';
+          wholeBox.classList.add('hidden');
+          document.getElementById('form-whole-name').value = '';
+          document.getElementById('form-whole-phone').value = '';
+          document.getElementById('form-whole-email').value = '';
+          document.getElementById('form-whole-msg').value = '';
+        }
+
+        builderSubtasks = (task?.subtasks || []).map((s) => {
+          const match = s.assignee ? contacts.find((c) => c.name === s.assignee) : null;
+          return {
+            ...s,
+            assignMode: !s.assignee ? 'self' : match ? 'c:' + match.id : 'quick',
+            saveToTeam: false,
+          };
+        });
+        renderSubtaskBuilder();
+        updateFormPriorityBanner();
+        document.getElementById('task-modal').classList.remove('hidden');
+      }
+
+      function closeTaskModal() {
+        document.getElementById('task-modal').classList.add('hidden');
+      }
+
+      // ==========================================
+      // Dispatch Queue Banner
+      // ==========================================
+      function renderDispatchQueue() {
+        const banner = document.getElementById('dispatch-queue-banner');
+        const list = document.getElementById('dispatch-queue-list');
+        if (!dispatchQueue.length) {
+          banner.classList.add('hidden');
+          return;
+        }
+        banner.classList.remove('hidden');
+        list.innerHTML = dispatchQueue
+          .map(
+            (item, idx) => `
+          <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="min-w-0 flex-1">
+              <p class="font-bold truncate">🤝 ${escapeHtml(item.assignee)} · ${escapeHtml(item.subtaskTitle || item.taskTitle)}</p>
+              <p class="text-[10px] text-slate-500">${escapeHtml(item.channel.toUpperCase())} · ${escapeHtml(item.phone || item.email || 'No number')}</p>
+            </div>
+            <button type="button" data-qi="${idx}" class="dq-send-btn px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold">
+              ${item.sent ? '✓ Sent' : '📤 Send Now'}
+            </button>
+          </div>`
+          )
+          .join('');
+
+        list.querySelectorAll('.dq-send-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const idx = +e.target.dataset.qi;
+            const item = dispatchQueue[idx];
+            if (!item) return;
+            dispatchManualMessage(item.channel, { phone: item.phone, email: item.email, subjectTitle: item.subtaskTitle || item.taskTitle, message: item.message });
+            item.sent = true;
+            const task = tasks.find((t) => t.id === item.taskId);
+            if (task) {
+              if (item.subtaskId) {
+                const s = (task.subtasks || []).find((x) => x.id === item.subtaskId);
+                if (s) s.delegationStatus = 'sent';
+              } else {
+                task.delegationStatus = 'sent';
+              }
+              saveTasks();
+              renderTasks();
+            }
+            renderDispatchQueue();
+          });
+        });
+      }
+
+      // ==========================================
+      // Team Contacts Modal
+      // ==========================================
+      function renderTeamList() {
+        const list = document.getElementById('team-list');
+        if (!contacts.length) {
+          list.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No contacts saved yet.</p>';
+          return;
+        }
+        list.innerHTML = contacts
+          .map(
+            (c) => `
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold truncate">${escapeHtml(c.name)} ${c.role ? `<span class="font-medium text-indigo-600 dark:text-indigo-400">· ${escapeHtml(c.role)}</span>` : ''}</p>
+              <p class="text-[11px] text-slate-500 truncate">📱 ${escapeHtml(c.phone)} ${c.email ? '· 📧 ' + escapeHtml(c.email) : ''}</p>
+            </div>
+            <button type="button" data-del-contact="${c.id}" class="del-contact-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs">🗑️</button>
+          </div>`
+          )
+          .join('');
+
+        list.querySelectorAll('.del-contact-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const id = e.target.dataset.delContact;
+            contacts = contacts.filter((c) => c.id !== id);
+            saveContacts();
+            renderTeamList();
+            showToast('Contact removed');
+          });
+        });
+      }
+
+      // ==========================================
+      // Automation & Delivery Log UI
+      // ==========================================
+      function updateAutoSendUI() {
+        const active = isZeroClickActive();
+        const btn = document.getElementById('header-autosend-btn');
+        const dot = document.getElementById('header-autosend-dot');
+        const lbl = document.getElementById('header-autosend-label');
+        const pill = document.getElementById('wizard-status-pill');
+
+        if (active) {
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] sm:text-xs font-extrabold transition-all bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+          lbl.textContent = '⚡ Zero-Click: ON';
+          pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800';
+          pill.textContent = '⚡ Zero-Click Active';
+        } else {
+          btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] sm:text-xs font-extrabold transition-all bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          lbl.textContent = '⚡ Auto-Send: OFF';
+          pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800';
+          pill.textContent = 'Manual Mode';
+        }
+      }
+
+      function renderDeliveryLog() {
+        const list = document.getElementById('delivery-log-list');
+        if (!deliveryLogs.length) {
+          list.innerHTML = '<p class="text-slate-400 italic">No background deliveries logged yet.</p>';
+          return;
+        }
+        list.innerHTML = deliveryLogs
+          .map(
+            (l) => `
+          <div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold truncate">${escapeHtml(l.assignee)} · ${escapeHtml(l.title)}</p>
+              <p class="text-[10px] text-slate-500">${escapeHtml(l.timestamp)} · ${escapeHtml((l.channel || '').toUpperCase())}</p>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold ${l.ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${l.ok ? 'Auto-Sent ✓' : 'Failed ✗'}</span>
+          </div>`
+          )
+          .join('');
+      }
+
+      // ==========================================
+      // Pomodoro Timer
+      // ==========================================
+      function updatePomoDisplay() {
+        const m = String(Math.floor(pomo.secondsLeft / 60)).padStart(2, '0');
+        const s = String(pomo.secondsLeft % 60).padStart(2, '0');
+        document.getElementById('pomo-display').textContent = m + ':' + s;
+      }
+
+      function openPomodoro(taskId, label) {
+        pomo.taskId = taskId;
+        pomo.label = label;
+        document.getElementById('pomo-task-label').textContent = label;
+        document.getElementById('pomodoro-widget').classList.remove('hidden');
+        updatePomoDisplay();
+      }
+
+      function setPomoMode(mode) {
+        clearInterval(pomo.intervalId);
+        pomo.running = false;
+        pomo.mode = mode;
+        pomo.secondsLeft = mode === 'focus' ? 25 * 60 : mode === 'short' ? 5 * 60 : 15 * 60;
+        document.getElementById('pomo-toggle-btn').textContent = 'Start';
+        document.querySelectorAll('.pomo-mode-btn').forEach((b) => {
+          b.className = b.dataset.pomoMode === mode
+            ? 'pomo-mode-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-600 text-white'
+            : 'pomo-mode-btn px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-700 text-slate-300';
+        });
+        updatePomoDisplay();
+      }
+
+      // ==========================================
+      // Excel Export
+      // ==========================================
+      function getExportTasks() {
+        const f = document.getElementById('export-from').value;
+        const t = document.getElementById('export-to').value;
+        return getSortedTasks(tasks).filter((task) => {
+          const ref = task.dueDate || task.createdAt || getTodayISO();
+          if (f && ref < f) return false;
+          if (t && ref > t) return false;
+          return true;
+        });
+      }
+
+      function setExportRange(type) {
+        const today = getTodayISO();
+        const fEl = document.getElementById('export-from');
+        const tEl = document.getElementById('export-to');
+        if (type === 'today') { fEl.value = today; tEl.value = today; }
+        else if (type === '7days') { fEl.value = addDaysISO(-6); tEl.value = today; }
+        else if (type === 'month') {
+          const d = new Date();
+          fEl.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01';
+          tEl.value = toISODate(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+        } else { fEl.value = ''; tEl.value = ''; }
+        document.getElementById('export-match-count').textContent = getExportTasks().length + ' tasks';
+      }
+
+      // ==========================================
+      // Event Listeners
+      // ==========================================
+      document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+        document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      });
+
+      document.getElementById('alert-banner-close').addEventListener('click', () => document.getElementById('alert-banner').classList.add('hidden'));
+      document.getElementById('close-dispatch-queue').addEventListener('click', () => { dispatchQueue = []; renderDispatchQueue(); });
+
+      // Search & Filters
+      document.getElementById('search-input').addEventListener('input', (e) => { searchQuery = e.target.value; renderTasks(); });
+      document.querySelectorAll('.filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-pill').forEach((b) => {
+            b.className = b.dataset.filter === activeFilter
+              ? 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+              : 'filter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+          });
+          renderTasks();
+        });
+      });
+
+      // AI Focus Brief
+      document.getElementById('ai-brief-btn').addEventListener('click', async () => {
+        const box = document.getElementById('ai-brief-box');
+        box.classList.remove('hidden');
+        box.textContent = '✨ Generating your personalized focus plan...';
+        const active = getSortedTasks(tasks).filter((t) => !t.completed);
+        if (!active.length) {
+          box.textContent = '🎉 Your list is completely clear! Take a well-earned break or do a quick Brain Dump for tomorrow.';
+          return;
+        }
+        const summary = active.slice(0, 6).map((t) => `[${TIERS[getTierKey(t.urgent, t.important)].label}] ${t.title} (Due: ${t.dueDate || 'none'})`).join('; ');
+        try {
+          const text = await callGeminiText('Tasks: ' + summary, 'Give an encouraging, crisp 2-sentence action plan telling the user what to tackle first and why.');
+          box.textContent = '✨ ' + text;
+        } catch (e) {
+          const top = active[0];
+          const q1Count = active.filter((t) => getTierKey(t.urgent, t.important) === 'q1').length;
+          box.textContent = `✨ Start right now with "${top.title}" (${TIERS[getTierKey(top.urgent, top.important)].label}). You have ${q1Count} Do First item${q1Count === 1 ? '' : 's'}—knock out the top one with a 25-minute Pomodoro session to build instant momentum!`;
+        }
+      });
+
+      // Brain Dump & Voice
+      document.getElementById('sample-dump-btn').addEventListener('click', () => {
+        document.getElementById('brain-dump-input').value =
+          'Pay electricity bill today urgent\nAsk Rohan to send Q3 client invoice by tomorrow\nPlan next month gym and reading routine\nAsk Priya to update launch slides';
+      });
+
+      document.getElementById('organize-dump-btn').addEventListener('click', organizeBrainDump);
+      document.getElementById('discard-drafts-btn').addEventListener('click', () => { pendingAiDrafts = []; renderAiDrafts(); });
+      document.getElementById('commit-drafts-btn').addEventListener('click', () => {
+        pendingAiDrafts.forEach((d) => {
+          tasks.unshift({
+            id: generateId('t'),
+            title: d.title,
+            notes: d.aiReason || '',
+            dueDate: d.dueDate || '',
+            dueTime: '',
+            urgent: d.urgent,
+            important: d.important,
+            category: d.category || 'Work',
+            effort: 'Medium 30m',
+            recurrence: 'none',
+            streak: 0,
+            focusMinutes: 0,
+            assignee: d.assignee || '',
+            assigneePhone: d.assigneePhone || '',
+            assigneeEmail: d.assigneeEmail || '',
+            channel: 'whatsapp',
+            delegationStatus: d.assignee ? 'pending' : '',
+            delegatedAt: '',
+            delegateMsg: '',
+            completed: false,
+            createdAt: getTodayISO(),
+            subtasks: [],
+          });
+        });
+        const count = pendingAiDrafts.length;
+        pendingAiDrafts = [];
+        document.getElementById('brain-dump-input').value = '';
+        saveTasks();
+        renderAiDrafts();
+        renderTasks();
+        showToast('✅ Added ' + count + ' prioritized tasks!');
+      });
+
+      document.getElementById('voice-dump-btn').addEventListener('click', () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast('Voice-to-Text not supported on this browser');
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = 'en-IN';
+        document.getElementById('voice-status').textContent = '🎙️ Listening... speak your tasks now';
+        rec.onresult = (e) => {
+          const transcript = e.results[0][0].transcript;
+          const box = document.getElementById('brain-dump-input');
+          box.value = box.value ? box.value + '\n' + transcript : transcript;
+          document.getElementById('voice-status').textContent = '✅ Captured voice note!';
+        };
+        rec.onerror = () => { document.getElementById('voice-status').textContent = 'Voice capture stopped'; };
+        rec.start();
+      });
+
+      // Task Modal Events
+      document.getElementById('open-add-task-btn').addEventListener('click', () => openTaskModal(null));
+      document.getElementById('close-task-modal').addEventListener('click', closeTaskModal);
+      document.getElementById('cancel-task-modal').addEventListener('click', closeTaskModal);
+      document.getElementById('form-urgent').addEventListener('change', updateFormPriorityBanner);
+      document.getElementById('form-important').addEventListener('change', updateFormPriorityBanner);
+      document.getElementById('form-due-date').addEventListener('change', (e) => {
+        document.getElementById('form-urgent').checked = isDueUrgent(e.target.value);
+        updateFormPriorityBanner();
+      });
+
+      document.getElementById('form-whole-assignee-mode').addEventListener('change', (e) => {
+        const val = e.target.value;
+        const box = document.getElementById('whole-delegate-fields');
+        if (val === 'self') {
+          box.classList.add('hidden');
+        } else {
+          box.classList.remove('hidden');
+          if (val.startsWith('c:')) {
+            const c = contacts.find((x) => x.id === val.slice(2));
+            if (c) {
+              document.getElementById('form-whole-name').value = c.name;
+              document.getElementById('form-whole-phone').value = c.phone;
+              document.getElementById('form-whole-email').value = c.email || '';
+            }
+          }
+        }
+      });
+
+      document.getElementById('ai-polish-msg-btn').addEventListener('click', async () => {
+        const name = document.getElementById('form-whole-name').value.trim() || 'Team';
+        const title = document.getElementById('form-title').value.trim() || 'this task';
+        const dueDate = document.getElementById('form-due-date').value;
+        const base = buildDelegationMessage({ assignee: name, taskTitle: title, dueDate, tierLabel: TIERS[getTierKey(document.getElementById('form-urgent').checked, document.getElementById('form-important').checked)].label });
+        try {
+          const polished = await callGeminiText(base, 'Polish this delegation message to be crisp, warm, and professional in 2-3 short lines.');
+          document.getElementById('form-whole-msg').value = polished;
+          showToast('✨ Polished with Gemini AI');
+        } catch (e) {
+          document.getElementById('form-whole-msg').value = base;
+          showToast('✨ Professional message drafted');
+        }
+      });
+
+      document.getElementById('add-subtask-row-btn').addEventListener('click', () => {
+        builderSubtasks.push({ id: generateId('sub'), title: '', completed: false, assignMode: 'self', assignee: '', assigneePhone: '', assigneeEmail: '', channel: 'whatsapp', delegationStatus: '', delegatedAt: '', saveToTeam: false });
+        renderSubtaskBuilder();
+      });
+
       document.getElementById('task-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('form-task-id').value;
@@ -776,43 +2208,36 @@
         const assigneePhone = wholeMode === 'self' ? '' : document.getElementById('form-whole-phone').value.trim();
         const assigneeEmail = wholeMode === 'self' ? '' : document.getElementById('form-whole-email').value.trim();
         const channel = document.getElementById('form-whole-channel').value;
-        const delegateMsg =
-          assignee
-            ? document.getElementById('form-whole-msg').value.trim() ||
-              buildDelegationMessage({ assignee, taskTitle: title, notes: document.getElementById('form-notes').value.trim(), tierLabel, dueDate, dueTime })
-            : '';
+        const delegateMsg = assignee
+          ? document.getElementById('form-whole-msg').value.trim() || buildDelegationMessage({ assignee, taskTitle: title, notes: document.getElementById('form-notes').value.trim(), tierLabel, dueDate, dueTime })
+          : '';
 
-        // Process Subtasks & auto-save quick contacts if checked
-        let contactsChanged = false;
-        const finalizedSubtasks = builderSubtasks
+        let contactsUpdated = false;
+        const finalSubs = builderSubtasks
           .filter((s) => s.title.trim())
           .map((s) => {
-            const cleanAssignee = s.assignMode === 'self' ? '' : (s.assignee || '').trim();
-            const cleanPhone = s.assignMode === 'self' ? '' : (s.assigneePhone || '').trim();
-            if (s.assignMode === 'quick' && s.saveToTeam && cleanAssignee && cleanPhone) {
-              if (!contacts.some((c) => c.phone === cleanPhone)) {
-                contacts.unshift({ id: generateId('c'), name: cleanAssignee, phone: cleanPhone, email: '', role: 'Quick Contact' });
-                contactsChanged = true;
-              }
+            const aName = s.assignMode === 'self' ? '' : (s.assignee || '').trim();
+            const aPhone = s.assignMode === 'self' ? '' : (s.assigneePhone || '').trim();
+            if (s.assignMode === 'quick' && s.saveToTeam && aName && aPhone && !contacts.some((c) => c.phone === aPhone)) {
+              contacts.unshift({ id: generateId('c'), name: aName, phone: aPhone, email: '', role: 'Quick Contact' });
+              contactsUpdated = true;
             }
             return {
               id: s.id || generateId('sub'),
               title: s.title.trim(),
               completed: Boolean(s.completed),
-              assignee: cleanAssignee,
-              assigneePhone: cleanPhone,
+              assignee: aName,
+              assigneePhone: aPhone,
               assigneeEmail: s.assigneeEmail || '',
               channel: s.channel || 'whatsapp',
-              delegationStatus: cleanAssignee ? s.delegationStatus || 'pending' : '',
+              delegationStatus: aName ? s.delegationStatus || 'pending' : '',
               delegatedAt: s.delegatedAt || '',
             };
           });
+        if (contactsUpdated) saveContacts();
 
-        if (contactsChanged) saveContacts();
-
-        const taskId = id || generateId('task');
+        const taskId = id || generateId('t');
         const existing = id ? tasks.find((t) => t.id === id) : null;
-
         const savedTask = {
           id: taskId,
           title,
@@ -835,61 +2260,32 @@
           delegateMsg,
           completed: existing ? existing.completed : false,
           createdAt: existing ? existing.createdAt : getTodayISO(),
-          subtasks: finalizedSubtasks,
+          subtasks: finalSubs,
         };
 
-        if (existing) {
-          const idx = tasks.findIndex((t) => t.id === id);
-          tasks[idx] = savedTask;
-        } else {
-          tasks.unshift(savedTask);
+        if (existing) tasks[tasks.findIndex((t) => t.id === id)] = savedTask;
+        else tasks.unshift(savedTask);
+        if (finalSubs.length) expandedTaskIds.add(taskId);
+
+        const pending = [];
+        const notSent = (st) => st !== 'sent' && st !== 'auto_sent';
+        if (savedTask.assignee && notSent(savedTask.delegationStatus)) {
+          pending.push({ taskId, subtaskId: null, assignee: savedTask.assignee, phone: savedTask.assigneePhone, email: savedTask.assigneeEmail, channel: savedTask.channel, taskTitle: savedTask.title, subtaskTitle: '', dueDate, priority: tierLabel, message: savedTask.delegateMsg, sent: false });
         }
-
-        if (finalizedSubtasks.length > 0) expandedTaskIds.add(taskId);
-
-        // Collect all pending delegation items (whole task + subtasks)
-        const pendingItems = [];
-        const isNotYetSent = (st) => st !== 'sent' && st !== 'auto_sent';
-
-        if (savedTask.assignee && isNotYetSent(savedTask.delegationStatus)) {
-          pendingItems.push({
-            taskId,
-            subtaskId: null,
-            assignee: savedTask.assignee,
-            phone: savedTask.assigneePhone,
-            email: savedTask.assigneeEmail,
-            channel: savedTask.channel,
-            taskTitle: savedTask.title,
-            subtaskTitle: '',
-            dueDate,
-            priority: tierLabel,
-            message: savedTask.delegateMsg,
-            sent: false,
-          });
-        }
-
-        finalizedSubtasks.forEach((sub) => {
-          if (sub.assignee && isNotYetSent(sub.delegationStatus)) {
-            const msg = buildDelegationMessage({
-              assignee: sub.assignee,
-              taskTitle: savedTask.title,
-              subtaskTitle: sub.title,
-              tierLabel,
-              dueDate,
-              dueTime,
-            });
-            pendingItems.push({
+        finalSubs.forEach((s) => {
+          if (s.assignee && notSent(s.delegationStatus)) {
+            pending.push({
               taskId,
-              subtaskId: sub.id,
-              assignee: sub.assignee,
-              phone: sub.assigneePhone,
-              email: sub.assigneeEmail,
-              channel: sub.channel,
+              subtaskId: s.id,
+              assignee: s.assignee,
+              phone: s.assigneePhone,
+              email: s.assigneeEmail,
+              channel: s.channel,
               taskTitle: savedTask.title,
-              subtaskTitle: sub.title,
+              subtaskTitle: s.title,
               dueDate,
               priority: tierLabel,
-              message: msg,
+              message: buildDelegationMessage({ assignee: s.assignee, taskTitle: savedTask.title, subtaskTitle: s.title, tierLabel, dueDate, dueTime }),
               sent: false,
             });
           }
@@ -899,206 +2295,350 @@
         renderTasks();
         closeTaskModal();
 
-        if (pendingItems.length > 0 && (settings.webhookUrl || '').trim()) {
-          // TRUE ZERO-CLICK SILENT BACKGROUND DISPATCH
-          let autoSentCount = 0;
-          const failedItems = [];
-
+        if (pending.length && isZeroClickActive()) {
+          let okCount = 0;
+          const failed = [];
           await Promise.all(
-            pendingItems.map(async (item) => {
-              const res = await sendZeroClickWebhook({
-                event: item.subtaskId ? 'subtask_delegation' : 'task_delegation',
-                channel: item.channel,
-                assignee: item.assignee,
-                phone: item.phone,
-                email: item.email,
-                taskTitle: item.taskTitle,
-                subtaskTitle: item.subtaskTitle,
-                dueDate: item.dueDate,
-                priority: item.priority,
-                message: item.message,
-              });
-
-              const nowTs = formatNowTimestamp();
+            pending.map(async (item) => {
+              const res = await sendZeroClickWebhook({ ...item, event: item.subtaskId ? 'subtask_delegation' : 'task_delegation' });
               if (res.ok) {
-                autoSentCount++;
+                okCount++;
                 if (item.subtaskId) {
-                  const s = (savedTask.subtasks || []).find((x) => x.id === item.subtaskId);
-                  if (s) {
-                    s.delegationStatus = 'auto_sent';
-                    s.delegatedAt = nowTs;
-                  }
+                  const s = savedTask.subtasks.find((x) => x.id === item.subtaskId);
+                  if (s) { s.delegationStatus = 'auto_sent'; s.delegatedAt = formatNowTimestamp(); }
                 } else {
                   savedTask.delegationStatus = 'auto_sent';
-                  savedTask.delegatedAt = nowTs;
+                  savedTask.delegatedAt = formatNowTimestamp();
                 }
               } else {
                 if (item.subtaskId) {
-                  const s = (savedTask.subtasks || []).find((x) => x.id === item.subtaskId);
+                  const s = savedTask.subtasks.find((x) => x.id === item.subtaskId);
                   if (s) s.delegationStatus = 'failed';
-                } else {
-                  savedTask.delegationStatus = 'failed';
-                }
-                failedItems.push(item);
+                } else savedTask.delegationStatus = 'failed';
+                failed.push(item);
               }
             })
           );
-
           saveTasks();
           renderTasks();
-
-          if (failedItems.length > 0) {
-            dispatchQueue = failedItems;
+          if (failed.length) {
+            dispatchQueue = failed;
             renderDispatchQueue();
-            showToast(`⚡ ${autoSentCount} auto-sent; ${failedItems.length} failed (manual fallback ready).`);
+            showToast(`⚡ ${okCount} auto-sent; ${failed.length} failed (manual ready)`);
           } else {
-            showToast(`⚡ ${autoSentCount} delegation message${autoSentCount > 1 ? 's' : ''} auto-sent in background!`);
+            showToast(`⚡ ${okCount} delegation message${okCount > 1 ? 's' : ''} auto-sent!`);
           }
-        } else if (pendingItems.length > 0) {
-          dispatchQueue = pendingItems;
+        } else if (pending.length) {
+          dispatchQueue = pending;
           renderDispatchQueue();
-          showToast(`Saved! ${pendingItems.length} delegation message${pendingItems.length > 1 ? 's' : ''} ready to send.`);
+          showToast(`Saved! ${pending.length} delegation message${pending.length > 1 ? 's' : ''} ready`);
         } else {
-          showToast(id ? 'Task updated!' : 'Task added & prioritized!');
+          showToast(id ? 'Task updated' : 'Task added & prioritized');
         }
       });
 
-      // Team & Contacts Modal Events
-<!-- ... existing code ... -->
-      // Settings & Reminders Modal Events
-      const settingsModal = document.getElementById('settings-modal');
-      function openSettingsModal() {
-        const statusEl = document.getElementById('notif-permission-status');
-        if ('Notification' in window && Notification.permission === 'granted') {
-          statusEl.textContent = 'Enabled';
-        } else {
-          statusEl.textContent = 'Click Enable for system alerts';
+      // Team Modal Events
+      document.getElementById('open-team-btn').addEventListener('click', () => { renderTeamList(); document.getElementById('team-modal').classList.remove('hidden'); });
+      document.getElementById('close-team-modal').addEventListener('click', () => document.getElementById('team-modal').classList.add('hidden'));
+
+      document.getElementById('add-contact-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('contact-name').value.trim();
+        const phone = document.getElementById('contact-phone').value.trim();
+        if (!name || !phone) return;
+        contacts.unshift({ id: generateId('c'), name, phone, email: document.getElementById('contact-email').value.trim(), role: document.getElementById('contact-role').value.trim() });
+        saveContacts();
+        e.target.reset();
+        renderTeamList();
+        showToast('Contact saved');
+      });
+
+      document.getElementById('pick-phone-contact-btn').addEventListener('click', async () => {
+        if (!('contacts' in navigator && 'select' in navigator.contacts)) {
+          showToast('Phone Contact Picker requires Android Chrome over HTTPS — use .vcf or Quick Add');
+          return;
         }
+        try {
+          const picked = await navigator.contacts.select(['name', 'tel', 'email'], { multiple: true });
+          picked.forEach((p) => {
+            const name = (p.name && p.name[0]) || 'Contact';
+            const phone = (p.tel && p.tel[0]) || '';
+            const email = (p.email && p.email[0]) || '';
+            if (phone) contacts.unshift({ id: generateId('c'), name, phone, email, role: 'Phone Contact' });
+          });
+          saveContacts();
+          renderTeamList();
+          showToast('Imported ' + picked.length + ' contact(s)');
+        } catch (e) {}
+      });
+
+      document.getElementById('vcf-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = String(reader.result || '');
+          const cards = text.split(/END:VCARD/i);
+          let added = 0;
+          cards.forEach((card) => {
+            const fn = (card.match(/FN[^:]*:(.+)/i) || [])[1]?.trim();
+            const tel = (card.match(/TEL[^:]*:(.+)/i) || [])[1]?.trim();
+            const mail = (card.match(/EMAIL[^:]*:(.+)/i) || [])[1]?.trim() || '';
+            if (fn && tel) {
+              contacts.unshift({ id: generateId('c'), name: fn, phone: tel, email: mail, role: 'vCard' });
+              added++;
+            }
+          });
+          saveContacts();
+          renderTeamList();
+          showToast(added ? 'Imported ' + added + ' vCard contact(s)' : 'No valid contacts found in .vcf');
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Settings & Zero-Click Modal Events
+      function openSettingsModal() {
+        document.getElementById('setting-webhook-enabled').checked = Boolean(settings.webhookEnabled);
+        document.getElementById('setting-webhook-url').value = settings.webhookUrl || '';
+        document.getElementById('setting-webhook-secret').value = settings.webhookSecret || '';
+        document.getElementById('setting-gemini-key').value = settings.geminiApiKey || '';
         document.getElementById('setting-sound').checked = settings.soundEnabled;
         document.getElementById('setting-dump-enabled').checked = settings.dumpNotifEnabled;
         document.getElementById('setting-dump-time').value = settings.dumpNotifTime;
         document.getElementById('setting-review-enabled').checked = settings.reviewNotifEnabled;
         document.getElementById('setting-review-time').value = settings.reviewNotifTime;
-        document.getElementById('setting-webhook-url').value = settings.webhookUrl || '';
-        document.getElementById('setting-webhook-secret').value = settings.webhookSecret || '';
-        document.getElementById('test-webhook-status').textContent = '';
-        updateAutoSendHeaderUI();
+        document.getElementById('notif-permission-status').textContent =
+          'Notification' in window && Notification.permission === 'granted' ? 'Enabled ✓' : 'Click Enable for system alerts';
+        updateAutoSendUI();
         renderDeliveryLog();
-        settingsModal.classList.remove('hidden');
-        settingsModal.classList.add('flex');
+        document.getElementById('settings-modal').classList.remove('hidden');
       }
-      document.getElementById('open-settings-btn').addEventListener('click', openSettingsModal);
-      document.getElementById('header-autosend-btn').addEventListener('click', openSettingsModal);
 
-      const closeSettings = () => {
+      function saveAndCloseSettings() {
+        settings.webhookEnabled = document.getElementById('setting-webhook-enabled').checked;
+        settings.webhookUrl = document.getElementById('setting-webhook-url').value.trim();
+        settings.webhookSecret = document.getElementById('setting-webhook-secret').value.trim();
+        settings.geminiApiKey = document.getElementById('setting-gemini-key').value.trim();
         settings.soundEnabled = document.getElementById('setting-sound').checked;
         settings.dumpNotifEnabled = document.getElementById('setting-dump-enabled').checked;
         settings.dumpNotifTime = document.getElementById('setting-dump-time').value || '21:00';
         settings.reviewNotifEnabled = document.getElementById('setting-review-enabled').checked;
         settings.reviewNotifTime = document.getElementById('setting-review-time').value || '20:30';
-        settings.webhookUrl = document.getElementById('setting-webhook-url').value.trim();
-        settings.webhookSecret = document.getElementById('setting-webhook-secret').value.trim();
         saveSettings();
-        updateAutoSendHeaderUI();
-        settingsModal.classList.add('hidden');
-        settingsModal.classList.remove('flex');
-      };
-      document.getElementById('close-settings-modal').addEventListener('click', closeSettings);
-      document.getElementById('done-settings-btn').addEventListener('click', closeSettings);
+        updateAutoSendUI();
+        document.getElementById('settings-modal').classList.add('hidden');
+        showToast('Settings saved');
+      }
 
-      // Setup Wizard Tabs
+      document.getElementById('header-autosend-btn').addEventListener('click', openSettingsModal);
+      document.getElementById('close-settings-modal').addEventListener('click', saveAndCloseSettings);
+      document.getElementById('done-settings-btn').addEventListener('click', saveAndCloseSettings);
+
       document.querySelectorAll('.wiz-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const target = btn.dataset.wizTab;
+          const t = btn.dataset.wizTab;
           document.querySelectorAll('.wiz-tab-btn').forEach((b) => {
-            const active = b.dataset.wizTab === target;
-            b.className = active
+            b.className = b.dataset.wizTab === t
               ? 'wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-900 dark:bg-white text-white dark:text-slate-900'
               : 'wiz-tab-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
           });
           document.querySelectorAll('.wiz-panel').forEach((p) => p.classList.add('hidden'));
-          const panel = document.getElementById(`wiz-panel-${target}`);
-          if (panel) panel.classList.remove('hidden');
+          document.getElementById('wiz-panel-' + t).classList.remove('hidden');
         });
       });
 
-      // Copy Google Apps Script Code
-      document.getElementById('copy-gas-script-btn').addEventListener('click', () => {
-        const code = document.getElementById('gas-script-code').textContent;
-        copyToClipboard(code);
-      });
+      document.getElementById('copy-gas-script-btn').addEventListener('click', () => copyToClipboard(GAS_SCRIPT_LINES.join('\n')));
 
-      // Test Webhook Button
       document.getElementById('test-webhook-btn').addEventListener('click', async () => {
-        const urlVal = document.getElementById('setting-webhook-url').value.trim();
-        const secretVal = document.getElementById('setting-webhook-secret').value.trim();
-        const statusEl = document.getElementById('test-webhook-status');
-        if (!urlVal) {
-          statusEl.className = 'text-[11px] font-bold text-rose-600';
-          statusEl.textContent = 'Enter a Webhook URL first.';
-          return;
-        }
-        settings.webhookUrl = urlVal;
-        settings.webhookSecret = secretVal;
+        settings.webhookUrl = document.getElementById('setting-webhook-url').value.trim();
+        settings.webhookSecret = document.getElementById('setting-webhook-secret').value.trim();
+        settings.webhookEnabled = document.getElementById('setting-webhook-enabled').checked;
         saveSettings();
-        updateAutoSendHeaderUI();
-
-        statusEl.className = 'text-[11px] font-bold text-indigo-600';
-        statusEl.textContent = '⏳ Sending test payload...';
-
+        updateAutoSendUI();
+        const st = document.getElementById('test-webhook-status');
+        if (!settings.webhookUrl) { st.textContent = 'Enter a Webhook URL first.'; return; }
+        st.textContent = '⏳ Sending test...';
         const res = await sendZeroClickWebhook({
           event: 'test_ping',
           channel: 'whatsapp',
-          assignee: 'Test Recipient',
+          assignee: 'Test User',
           phone: '+919876543210',
           email: 'test@example.com',
           taskTitle: 'FocusFlow AI Connection Test',
-          subtaskTitle: 'Verify Zero-Click Background Automation',
+          subtaskTitle: 'Zero-Click Verification',
           dueDate: getTodayISO(),
           priority: 'Do First',
-          message: 'Hello from FocusFlow AI! Your Zero-Click Background Webhook is live and working.',
+          message: 'Hello from FocusFlow AI! Your Zero-Click webhook is working.',
         });
-
-        if (res.ok) {
-          statusEl.className = 'text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400';
-          statusEl.textContent = '✅ Connected! Test payload delivered.';
-          showToast('⚡ Test webhook delivered!');
-        } else {
-          statusEl.className = 'text-[11px] font-extrabold text-rose-600 dark:text-rose-400';
-          statusEl.textContent = `❌ Failed (${res.error || 'CORS/Network error'})`;
-        }
+        st.textContent = res.ok ? '✅ Delivered successfully!' : '❌ Failed (' + res.error + ')';
       });
 
-      // Clear Delivery Log
-      document.getElementById('clear-delivery-log-btn').addEventListener('click', () => {
-        deliveryLogs = [];
-        saveDeliveryLogs();
-        renderDeliveryLog();
-        showToast('Delivery log cleared');
-      });
+      document.getElementById('clear-delivery-log-btn').addEventListener('click', () => { deliveryLogs = []; saveLogs(); renderDeliveryLog(); });
       document.getElementById('request-notif-btn').addEventListener('click', async () => {
         if ('Notification' in window) {
           await Notification.requestPermission();
-          showToast('Notification permission updated');
+          document.getElementById('notif-permission-status').textContent = Notification.permission === 'granted' ? 'Enabled ✓' : Notification.permission;
         }
       });
-// ... existing code ...
-      // ==========================================
-      // Boot App
-      // ==========================================
-      loadState();
-      updateAutoSendHeaderUI();
-      document.getElementById('header-date').textContent = new Date().toLocaleDateString(undefined, {
-        weekday: 'long',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
+
+      document.getElementById('test-dump-notif-btn').addEventListener('click', () => {
+        playChime();
+        showAlertBanner('Time for your daily Brain Dump! Capture any loose thoughts now.', 'Brain Dump', () => document.getElementById('brain-dump-input').focus());
+        sendBrowserNotification('FocusFlow AI', 'Time for your daily Brain Dump!');
       });
-      const isDark = document.documentElement.classList.contains('dark');
-      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
-      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+
+      document.getElementById('send-priority-digest-btn').addEventListener('click', () => {
+        const urgent = getSortedTasks(tasks).filter((t) => !t.completed && (getTierKey(t.urgent, t.important) === 'q1' || getDueStatus(t.dueDate) === 'overdue'));
+        playChime();
+        const msg = urgent.length ? `You have ${urgent.length} priority task(s) pending. Top: "${urgent[0].title}"` : 'All caught up! No urgent tasks pending.';
+        showAlertBanner(msg, 'View Do First', () => { document.querySelector('[data-filter="q1"]').click(); });
+        sendBrowserNotification('FocusFlow Priority Digest', msg);
+      });
+
+      // Pomodoro Events
+      document.getElementById('pomo-close-btn').addEventListener('click', () => { clearInterval(pomo.intervalId); pomo.running = false; document.getElementById('pomodoro-widget').classList.add('hidden'); });
+      document.querySelectorAll('.pomo-mode-btn').forEach((b) => b.addEventListener('click', () => setPomoMode(b.dataset.pomoMode)));
+      document.getElementById('pomo-reset-btn').addEventListener('click', () => setPomoMode(pomo.mode));
+      document.getElementById('pomo-toggle-btn').addEventListener('click', () => {
+        if (pomo.running) {
+          clearInterval(pomo.intervalId);
+          pomo.running = false;
+          document.getElementById('pomo-toggle-btn').textContent = 'Resume';
+        } else {
+          pomo.running = true;
+          document.getElementById('pomo-toggle-btn').textContent = 'Pause';
+          pomo.intervalId = setInterval(() => {
+            pomo.secondsLeft--;
+            updatePomoDisplay();
+            if (pomo.secondsLeft <= 0) {
+              clearInterval(pomo.intervalId);
+              pomo.running = false;
+              playChime();
+              if (pomo.mode === 'focus' && pomo.taskId) {
+                const t = tasks.find((x) => x.id === pomo.taskId);
+                if (t) { t.focusMinutes = (t.focusMinutes || 0) + 25; saveTasks(); renderTasks(); }
+              }
+              showToast('🎉 Pomodoro session complete!');
+              setPomoMode(pomo.mode === 'focus' ? 'short' : 'focus');
+            }
+          }, 1000);
+        }
+      });
+
+      // Daily Review Modal Events
+      document.getElementById('open-review-btn').addEventListener('click', () => {
+        const done = tasks.filter((t) => t.completed).length;
+        const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+        const mins = tasks.reduce((acc, t) => acc + (t.focusMinutes || 0), 0);
+        const unfinished = tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= getTodayISO()).length;
+        document.getElementById('rev-win-rate').textContent = pct + '%';
+        document.getElementById('rev-completed').textContent = done;
+        document.getElementById('rev-focus-mins').textContent = mins + 'm';
+        document.getElementById('rev-summary-text').textContent =
+          unfinished > 0
+            ? `You have ${unfinished} unfinished task${unfinished > 1 ? 's' : ''} due today or earlier. Roll them cleanly to tomorrow so you start fresh.`
+            : 'Amazing work! You have zero overdue or unfinished tasks for today.';
+        document.getElementById('review-modal').classList.remove('hidden');
+      });
+      document.getElementById('close-review-modal').addEventListener('click', () => document.getElementById('review-modal').classList.add('hidden'));
+      document.getElementById('done-review-btn').addEventListener('click', () => document.getElementById('review-modal').classList.add('hidden'));
+      document.getElementById('rollover-btn').addEventListener('click', () => {
+        const today = getTodayISO();
+        const tomorrow = addDaysISO(1);
+        let moved = 0;
+        tasks.forEach((t) => {
+          if (!t.completed && t.dueDate && t.dueDate <= today) {
+            t.dueDate = tomorrow;
+            moved++;
+          }
+        });
+        saveTasks();
+        renderTasks();
+        document.getElementById('review-modal').classList.add('hidden');
+        showToast(moved ? `⏩ Rolled over ${moved} task(s) to tomorrow!` : 'No tasks needed rollover');
+      });
+
+      // Export Modal Events
+      document.getElementById('open-export-btn').addEventListener('click', () => { setExportRange('all'); document.getElementById('export-modal').classList.remove('hidden'); });
+      document.getElementById('close-export-modal').addEventListener('click', () => document.getElementById('export-modal').classList.add('hidden'));
+      document.getElementById('cancel-export-modal').addEventListener('click', () => document.getElementById('export-modal').classList.add('hidden'));
+      document.querySelectorAll('.export-range-btn').forEach((b) => b.addEventListener('click', () => setExportRange(b.dataset.range)));
+      ['export-from', 'export-to'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+        document.getElementById('export-match-count').textContent = getExportTasks().length + ' tasks';
+      }));
+      document.getElementById('download-excel-btn').addEventListener('click', () => {
+        const list = getExportTasks();
+        if (!list.length) { showToast('No tasks in selected range'); return; }
+        const rows = list.map((t) => ({
+          'Priority Tier': TIERS[getTierKey(t.urgent, t.important)].label,
+          'Task': t.title,
+          'Status': t.completed ? 'Completed' : 'Pending',
+          'Due Date': t.dueDate || '',
+          'Recurring Streak': t.recurrence && t.recurrence !== 'none' ? `${t.recurrence} (${t.streak || 0})` : '',
+          'Focus Mins': t.focusMinutes || 0,
+          'Delegated To': t.assignee || '',
+          'Channel': t.assignee ? t.channel : '',
+          'Delegation Status': t.delegationStatus || '',
+          'Subtasks Summary': (t.subtasks || []).map((s) => `${s.completed ? '[x]' : '[ ]'} ${s.title}${s.assignee ? ' (' + s.assignee + ')' : ''}`).join(' | '),
+          'Notes': t.notes || '',
+        }));
+        try {
+          const ws = window.XLSX.utils.json_to_sheet(rows);
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, 'FocusFlow Tasks');
+          window.XLSX.writeFile(wb, 'FocusFlow_AI_Tasks.xlsx');
+          showToast('📊 Excel downloaded!');
+          document.getElementById('export-modal').classList.add('hidden');
+        } catch (err) {
+          showToast('Export failed — check internet for SheetJS');
+        }
+      });
+
+      // Scheduled Reminder Checker (every 30s)
+      setInterval(() => {
+        const now = new Date();
+        const today = getTodayISO();
+        const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+        if (settings.dumpNotifEnabled && settings.dumpNotifTime === hhmm && settings.lastDumpNotifDate !== today) {
+          settings.lastDumpNotifDate = today;
+          saveSettings();
+          playChime();
+          showAlertBanner('Time for your daily Brain Dump!', 'Open', () => document.getElementById('brain-dump-input').focus());
+          sendBrowserNotification('FocusFlow AI', 'Time for your daily Brain Dump!');
+        }
+        if (settings.reviewNotifEnabled && settings.reviewNotifTime === hhmm && settings.lastReviewNotifDate !== today) {
+          settings.lastReviewNotifDate = today;
+          saveSettings();
+          playChime();
+          showAlertBanner('Time for your Evening Daily Review!', 'Review', () => document.getElementById('open-review-btn').click());
+          sendBrowserNotification('FocusFlow AI', 'Time for your Evening Daily Review!');
+        }
+        tasks.forEach((t) => {
+          if (!t.completed && t.dueDate === today && t.dueTime === hhmm) {
+            const key = t.id + '_' + today + '_' + hhmm;
+            if (!firedReminders.has(key)) {
+              firedReminders.add(key);
+              playChime();
+              showAlertBanner('Task Reminder: ' + t.title, 'View', () => {});
+              sendBrowserNotification('FocusFlow Reminder', t.title);
+            }
+          }
+        });
+      }, 30000);
+
+      // ==========================================
+      // Boot Application
+      // ==========================================
+      document.getElementById('gas-script-textarea').value = GAS_SCRIPT_LINES.join('\n');
+      loadState();
+      updateAutoSendUI();
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('theme-icon').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
       renderTasks();
     })();
   </script>
 </body>
 </html>
+```
